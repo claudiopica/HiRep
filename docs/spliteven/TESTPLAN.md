@@ -24,3 +24,12 @@ Per-configuration loops: PASS (max|z| 3.58 nosmr, 3.17 smr; limit 4). C_disc: no
 
 ## T9b (pre-registered before running): 30 configurations
 Same two input files, configs = the 6 above + 24 new quenched configs (`spliteven_example/gen_ext.in`, seed 77777, n=1..24, not committed, same beta/lattice). Same criteria (loops |z|<=4; C_disc ig {0,8} chi2 p>=1e-3 for t=0..4, difference jackknife over 30 configs). If T9b also fails, it is a real discrepancy: investigate (do not change the criterion).
+
+## Tier B (fixed before running)
+- **T2**: `check_spliteven_convention` 4^4 random SU(2), (a) `|diff|/scale <= 1e-13`, (b) `se_heavy6` vs `measure_loops_smeared(6)` same RNG state (`rlxd_get/reset`), 3 hits, `n_smr in {0,2}` (alpha 0.3, HYP 0.75,0.6,0.3): `<= 1e-12` relative.
+- **T11** (SU(4) 2AS clover): T5 as stated; the complete-basis `check_spliteven_exact` on a tiny lattice (T=4, X=Y=Z=2: 1536 unit vectors; the spec's "no T3 in SU(4)" is about cost, which is negligible here) with a new diagnostic line `max|Lex C-odd| / max|Lex|` <= 1e-10 for the exact `L^std_{m_1}`; driver run once on a random SU(4) configuration (completes, residual assertion OK).
+- **T7**: `check_spliteven_stat`: one quenched SU(2) cfg (`spliteven_example/cnfg..._1`, 8x4^3), exact `L^std_{m_1}` from the complete basis (4*2*256 = 2048 unit vectors, spin-diluted 4-spinor form, no smearing + n_smr=1), then N=100 assembled hits of the M=3 ladder (masses 0.1,0.3,0.6; n_l=1,1,1) with fixed RNG seed 4242; z=(mean-exact)/sigma_mean for ig {0,4,8,9,10,11}, all t: |z|<=4; chi2 of all z (6 ig x 8 t x Re/Im on non-trivially-zero parts) p>=1e-3; scaling: sigma of the mean for N=25,50,100 subsets, fitted exponent in [-0.65,-0.35]. Reference estimator control (type 6) with same N.
+- **T10**: no stray `CORR` rows (parser warns), same parser reads both outputs, re-assembling `[SPLITEVEN] LEVEL` rows (weights 1/n_l, sum of levels) reproduces `[CORR]` rows to 1e-9 relative (print precision 1e-10); run with `se:hits_per_level = 1;2;3`, `print_levels=1`, both heavy types.
+- **T12**: review checklist + MPI object compile if `mpicc` exists, else UNVERIFIED.
+- **T6**: `check_spliteven_free`: free field, ladder on complete basis vs `free_loops()` (check_disc_5) at m_1 and analytic gaps; exact tol.
+- **T8**: variance/cost report, no pass/fail.

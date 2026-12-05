@@ -1,0 +1,5 @@
+#!/bin/sh
+# macOS-only workaround (see docs/spliteven/DECISIONS.md D2): HiRep's autosun C++ generator does not build with the
+# stock Apple g++ (missing libc++ include path, `complex` ambiguity). Put this directory first on PATH.
+D=$(cd "$(dirname "$0")" && pwd)
+exec /usr/bin/clang++ -isystem /Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1 -include "$D/prelude.h" "$@"

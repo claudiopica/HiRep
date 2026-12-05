@@ -154,6 +154,16 @@ int main(int argc, char *argv[]) {
         for (int j = 0; j < LEN; j++) { sum[j] += L[i * LEN + j]; }
     bad += compare("T4 closure", sum, Lex, &rel4, &odd4);
 
+    {   /* diagnostic: C-odd channels of the exact L^std_{m_1} */
+        double mo = 0, mn = 0;
+        for (int ig = 0; ig < 16; ig++)
+            for (int t = 0; t < GLB_T; t++) {
+                double v = cabs(Lex[ig * GLB_T + t]);
+                int nontriv = (ig == 0 || ig == 4 || ig == 8 || ig == 9 || ig == 10 || ig == 11);
+                if (nontriv) { if (v > mn) { mn = v; } } else { if (v > mo) { mo = v; } }
+            }
+        lprintf("RES", 0, "C-odd vanishing: max|Lex(C-odd ig)| / max|Lex(ig 0,4,8,9,10,11)| = %.3e\n", mo / mn);
+    }
     lprintf("RES", 0, "T3 (levels 1..%d): max rel dev, non-trivial ig {0,4,8,9,10,11}: %.3e ; C-odd ig, rel to largest: %.3e\n", M, rel3, odd3);
     lprintf("RES", 0, "T4 (closure)      : max rel dev, non-trivial ig {0,4,8,9,10,11}: %.3e ; C-odd ig, rel to largest: %.3e\n", rel4, odd4);
     lprintf("MAIN", 0, "return_value= %d\n", bad);

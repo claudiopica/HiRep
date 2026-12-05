@@ -1,0 +1,11 @@
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/3] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/PureGauge/suN.o
+[2/3] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/PureGauge/suN_utils.o
+[3/3] [07;1;31m LINK [0m PureGauge/suN 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/2] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/Disconnected/compute_loops_spliteven.o
+[2/2] [07;1;31m LINK [0m Disconnected/compute_loops_spliteven 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
