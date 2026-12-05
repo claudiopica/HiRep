@@ -1,0 +1,68 @@
+// Example input for compute_loops_spliteven AND compute_loops_smeared (same file drives both).
+// Run from the Disconnected/ directory:  ./compute_loops_spliteven -i input_file_spliteven
+//   (reference:                          ./compute_loops_smeared   -i input_file_spliteven)
+// Build for this example: SU(2), fundamental, clover (see docs/spliteven/USER_GUIDE.md).
+
+GLB_T = 8
+GLB_X = 4
+GLB_Y = 4
+GLB_Z = 4
+NP_T = 1
+NP_X = 1
+NP_Y = 1
+NP_Z = 1
+N_REP = 1
+
+rlx_level = 1
+rlx_seed = 1234
+rlx_start = new
+rlx_state = rand_state
+rlx_store = 0
+
+log:default = 0
+log:inverter = -1
+
+// ---- shared keys (identical meaning in both programs) ----
+disc:mass = 0.1                // target bare mass m_1
+disc:precision = 1e-24         // squared residual scale of the QMR solver (err2 = 0.5*precision)
+disc:csw = 1.0
+disc:n_smr = 2
+disc:alpha = 0.3
+disc:configlist = spliteven_example/list_conf6.txt
+HYP:weight0 = 0.75
+HYP:weight1 = 0.6
+HYP:weight2 = 0.3
+
+// ---- reference program only (compute_loops_smeared); MUST be source_type 6 ----
+disc:nhits = 100
+disc:source_type = 6
+disc:n_mom = 1
+
+// ---- split-even program only ----
+se:masses = 0.3;0.6            // heavier masses m_2;...;m_M (strictly ascending, all > disc:mass)
+se:nhits = 100
+se:hits_per_level = 1;1;1      // optional: M entries; gaps (m1,m2),(m2,m3),..., then the heavy level
+se:heavy_source_type = 0       // 0 = volume Z2xZ2 noise; 6 = reference path (4T solves per hit)
+se:print_levels = 1            // 1 = also print [SPLITEVEN] LEVEL rows
+
+
+// GLB_T = 64
+// GLB_X = 32
+// GLB_Y = 32
+// GLB_Z = 32
+// NP_T = 4
+// NP_X = 1
+// NP_Y = 1
+// NP_Z = 1
+// disc:mass = -0.73
+// disc:precision = 1e-12
+// disc:csw = 1.0
+// disc:n_smr = 2
+// disc:alpha = 0.2
+// HYP:weight0 = 0.75
+// HYP:weight1 = 0.6
+// HYP:weight2 = 0.3
+// disc:nhits = 20
+// se:masses = -0.65;-0.55;-0.4
+// se:nhits = 20
+// se:hits_per_level = 1;1;2;10

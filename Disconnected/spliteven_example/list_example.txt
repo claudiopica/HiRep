@@ -1,0 +1,3 @@
+spliteven_example/cnfg_su2_b2.3_8x4x4x4_1
+spliteven_example/cnfg_su2_b2.3_8x4x4x4_2
+spliteven_example/cnfg_su2_b2.3_8x4x4x4_3

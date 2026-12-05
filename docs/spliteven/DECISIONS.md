@@ -13,3 +13,13 @@
 **D6. Git-ignore.** `Disconnected/*` is ignored (except listed files) and `TestProgram/*/*` re-includes only `*.c`, `*.in`, `*.h`: new files in `Disconnected/` (input files, example configs, python) need `git add -f`.
 
 **D7. Complete-basis tests use unit vectors one at a time** (`4*NF*V` of them) through the *same* kernels as production (undiluted-noise form), with the injected CG; the exact reference `L^std` uses the spin-diluted 4-spinor form with HiRep's own `measure_bilinear_loops_4spinorfield` convention (independent code path). Point sources cannot go through `calc_propagator` (P3, verified in the spec).
+
+**D8. Driver output order.** `CORR` lines per config: `Number of noise vector`, one descriptive line, `Output format  [t iGamma iSource Re Im]` (printed by `se_print_corr`), then rows hit-major, then t, then ig. Line counts of both programs are identical (3849 for the 3-cfg x 10-hit example); a tag-switch `[SPLITEVEN]` line is printed before the CORR block (P10).
+
+**D9. Prototype files preserved.** `Disconnected/legacy/compute_loops_spliteven_prototype.c` (old driver) and `Disconnected/legacy/input_file_spliteven_prototype` (Pietro's old, untracked input file, which had the deliverable's name and is overwritten by the example input).
+
+**D10. Level loop order.** Levels outer, hits inner in `se_ladder`; noise draw order therefore differs from a hit-outer order but every sub-hit has independent noise. The production solver re-initialises the propagator on every mass change (P4); measured cost of that: negligible (COST lines: 0.003-0.008 s per sub-hit on 8x4^3).
+
+**D11. Python.** numpy is not in the system `python3` of this Mac; `compare_disc.py` was run with `/Users/pietro/opt/miniforge3/bin/python3` (numpy 2.4.1). Needs only Python 3 + numpy.
+
+**D12. T9 statistics.** 6 configurations gave a chi2 p below the pre-set threshold for C_disc in the smeared case; recorded as FAIL of the 6-cfg run, diagnosed as small-n jackknife (hypothesis), and re-tested with a pre-registered 30-configuration run (T9b) with the same criteria. See TESTPLAN.md.

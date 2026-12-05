@@ -11,3 +11,16 @@ Common: "exact" tol = `max|d| <= 1e-9 * max|ref| + 1e-12` per channel (per ig, a
 | T9 | acceptance rehearsal, see stage 3: 6 SU(2) quenched cfgs beta=2.3, 8x4^3 | cfg seeds 101..106 | per-cfg loops |z|<=4; C_disc ig 0,8 chi2 p>=1e-3 | spec |
 
 Budget: each executable <= 10 min on one core.
+
+## T9 specifics (fixed before the run)
+- Configs: `Disconnected/spliteven_example/list_conf6.txt` (6 quenched SU(2), beta=2.3, 8x4^3, Wilson-clover csw=1, antiperiodic T). m_1=0.1, `se:masses=0.3;0.6`, `se:hits_per_level=1;1;1`, precision 1e-24, N=100 hits in both programs (`disc:nhits=se:nhits=100`), `rlx_seed=1234` for the split-even run and 4321 for the reference (independent noise).
+- Two cases: `t9_nosmr` (n_smr=0, HYP 0,0,0) and `t9_smr` (n_smr=2, alpha=0.3, HYP 0.75,0.6,0.3). Both programs read the same input file.
+- Analysis: `compare_disc.py REF SE --nf 2` (V3 parsed from the log), channels {0,4,8,9,10,11}, t=0..4.
+- Pass: per-configuration loop z-scores |z|<=4 for all channels {0,4,8,9,10,11} (Re and Im, all t, all 6 cfgs); C_disc(t) for ig in {0,8}: chi2 p >= 1e-3 (t=0..4); no stray [CORR] lines; script ends without error.
+- Justification of N=100: z uses the standard error over hits; with N=10 the Student-t tails make |z|<=4 unreliable.
+
+## T9 result of the 6-configuration run (recorded, criterion NOT changed)
+Per-configuration loops: PASS (max|z| 3.58 nosmr, 3.17 smr; limit 4). C_disc: nosmr PASS (p = 0.53, 0.94 for ig 0, 8); **smr FAIL by the criterion above** (ig 0: p=2e-6, ig 8: p=6e-4). Diagnosis (before further runs): with 6 configurations the jackknife of the difference has 5 dof, so z-scores are Student-t(5)-like (heavy tails) and the chi2 of 5 such points is not chi2(5); ig 0 fails at a single point (t=1) where the jackknife error (2e-7) is a factor 4-5 smaller than at neighbouring t. This is a hypothesis; T9b below tests it.
+
+## T9b (pre-registered before running): 30 configurations
+Same two input files, configs = the 6 above + 24 new quenched configs (`spliteven_example/gen_ext.in`, seed 77777, n=1..24, not committed, same beta/lattice). Same criteria (loops |z|<=4; C_disc ig {0,8} chi2 p>=1e-3 for t=0..4, difference jackknife over 30 configs). If T9b also fails, it is a real discrepancy: investigate (do not change the criterion).

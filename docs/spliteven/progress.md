@@ -13,5 +13,7 @@
 
 ## Stage 2: DONE (T3,T4,T5 pass; see CHECKPOINT_1.md)
 
+## Stage 3: DONE (driver, example, compare_disc.py, T9 6cfg: loops PASS, C_disc smeared FAIL; T9b 30cfg PASS; see CHECKPOINT_2.md)
+
 ## Next
-Stage 3: driver, example input and configs, compare_disc.py, T9, CHECKPOINT_2.
+Stage 4: USER_GUIDE, DEV_NOTES, FINAL_REPORT, scripts/spliteven_tests.sh, tier B tests (T2,T11,T7,T10,T12,T6,T8).

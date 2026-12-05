@@ -1,0 +1,87 @@
+configs: ref 30, se 30;  T=8 V3=64 Nf=2;  hits/cfg: ref 100, se 100
+
+== per-configuration loops: max|z| over t and Re/Im, channels [0, 4, 8, 9, 10, 11] ==
+  cfg 0  max|z| = 3.58   rms z = 1.12
+  cfg 1  max|z| = 2.25   rms z = 1.01
+  cfg 2  max|z| = 2.62   rms z = 1.01
+  cfg 3  max|z| = 2.62   rms z = 0.98
+  cfg 4  max|z| = 2.71   rms z = 1.03
+  cfg 5  max|z| = 2.59   rms z = 0.94
+  cfg 6  max|z| = 3.32   rms z = 1.10
+  cfg 7  max|z| = 2.84   rms z = 0.98
+  cfg 8  max|z| = 2.94   rms z = 0.97
+  cfg 9  max|z| = 2.85   rms z = 1.02
+  cfg 10  max|z| = 2.95   rms z = 1.04
+  cfg 11  max|z| = 3.17   rms z = 1.18
+  cfg 12  max|z| = 2.66   rms z = 1.13
+  cfg 13  max|z| = 2.84   rms z = 1.01
+  cfg 14  max|z| = 3.17   rms z = 1.04
+  cfg 15  max|z| = 3.18   rms z = 0.98
+  cfg 16  max|z| = 3.75   rms z = 1.13
+  cfg 17  max|z| = 2.77   rms z = 0.93
+  cfg 18  max|z| = 2.86   rms z = 1.13
+  cfg 19  max|z| = 2.93   rms z = 1.00
+  cfg 20  max|z| = 2.63   rms z = 1.03
+  cfg 21  max|z| = 2.29   rms z = 1.01
+  cfg 22  max|z| = 2.60   rms z = 0.96
+  cfg 23  max|z| = 2.56   rms z = 0.90
+  cfg 24  max|z| = 3.06   rms z = 1.09
+  cfg 25  max|z| = 2.43   rms z = 1.00
+  cfg 26  max|z| = 2.62   rms z = 0.87
+  cfg 27  max|z| = 2.29   rms z = 0.95
+  cfg 28  max|z| = 2.18   rms z = 0.95
+  cfg 29  max|z| = 2.71   rms z = 0.92
+  <Lbar> ref: ig0=-0.007002+4.2e-17i  ig4=-8.413e-17+6.2e-05i  ig8=123.5-2.8e-16i  ig9=5.659e-16+0.004i  ig10=2.395e-16+0.0048i  ig11=-3.102e-16-0.0024i
+  <Lbar> se: ig0=-0.02429+0.00063i  ig4=0.001227+0.0098i  ig8=123.5+0.013i  ig9=0.01023+0.018i  ig10=-0.02807+0.015i  ig11=-0.02586-0.01i
+
+== C_disc(t): configurations shared -> jackknife of the difference ==
+ ig=0 (eps=-1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 1.6 se 3.1)
+    0  -1.2762e-05 +- 1.2e-06 | -8.2951e-06 +- 6.2e-06 | +0.76
+    1  -2.5747e-06 +- 8.5e-07 | +2.7067e-06 +- 5.0e-06 | +1.08
+    2  +4.5238e-07 +- 1.0e-06 | +2.7608e-06 +- 3.9e-06 | +0.55
+    3  -2.7294e-07 +- 8.6e-07 | -2.0238e-06 +- 4.4e-06 | -0.41
+    4  +1.0165e-07 +- 1.2e-06 | +7.3756e-06 +- 6.0e-06 | +1.29
+   chi2/ndf = 3.89/5  p = 0.565   (points are correlated: indicative)
+ ig=4 (eps=-1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 1.7 se 1.4)
+    0  +4.3519e-06 +- 6.0e-07 | +8.4308e-06 +- 2.3e-05 | +0.18
+    1  +6.2145e-07 +- 3.7e-07 | -4.6603e-06 +- 1.8e-05 | -0.30
+    2  -2.2619e-07 +- 3.4e-07 | -4.9780e-06 +- 1.9e-05 | -0.26
+    3  +6.3820e-08 +- 3.4e-07 | -2.1055e-05 +- 2.2e-05 | -0.94
+    4  -1.3248e-07 +- 4.9e-07 | +4.0621e-05 +- 2.4e-05 | +1.67
+   chi2/ndf = 3.86/5  p = 0.569   (points are correlated: indicative)
+ ig=8 (eps=+1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 1.6 se 1.1)
+    0  +2.2221e-04 +- 4.1e-05 | +2.1745e-04 +- 4.0e-05 | -0.17
+    1  +1.6983e-04 +- 3.5e-05 | +1.3552e-04 +- 3.5e-05 | -1.78
+    2  +1.0782e-04 +- 3.6e-05 | +9.5608e-05 +- 3.7e-05 | -0.76
+    3  +7.1631e-05 +- 3.7e-05 | +7.2176e-05 +- 3.4e-05 | +0.03
+    4  +7.3654e-05 +- 4.1e-05 | +6.6728e-05 +- 3.9e-05 | -0.28
+   chi2/ndf = 3.86/5  p = 0.569   (points are correlated: indicative)
+ ig=9 (eps=+1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 1.9 se 1.6)
+    0  -3.7619e-06 +- 4.9e-07 | -2.0089e-05 +- 2.4e-05 | -0.66
+    1  -1.8957e-06 +- 4.0e-07 | +5.9094e-06 +- 1.4e-05 | +0.55
+    2  -3.1073e-07 +- 3.2e-07 | -4.4952e-06 +- 1.4e-05 | -0.29
+    3  +3.0514e-07 +- 3.7e-07 | +8.5146e-06 +- 1.8e-05 | +0.46
+    4  +3.7962e-07 +- 5.1e-07 | +1.1260e-05 +- 2.1e-05 | +0.50
+   chi2/ndf = 1.29/5  p = 0.936   (points are correlated: indicative)
+ ig=10 (eps=+1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 3.8 se 1.3)
+    0  -2.7968e-06 +- 3.5e-07 | +1.3503e-05 +- 3.1e-05 | +0.52
+    1  -1.1707e-06 +- 3.3e-07 | -6.2290e-06 +- 2.3e-05 | -0.21
+    2  +1.3255e-08 +- 2.2e-07 | +2.0254e-05 +- 2.2e-05 | +0.92
+    3  +3.7946e-08 +- 2.2e-07 | +2.5496e-05 +- 2.1e-05 | +1.23
+    4  +2.5823e-07 +- 3.2e-07 | +2.8773e-05 +- 2.9e-05 | +0.99
+   chi2/ndf = 3.65/5  p = 0.6   (points are correlated: indicative)
+ ig=11 (eps=+1)   t:  C_ref  +-err | C_se +-err | z   (Im parts: max|Im|/err ref 2.0 se 2.3)
+    0  -2.8005e-06 +- 3.8e-07 | +5.7811e-06 +- 3.0e-05 | +0.29
+    1  -1.3419e-06 +- 3.3e-07 | -1.1455e-05 +- 1.5e-05 | -0.67
+    2  -1.0418e-07 +- 3.2e-07 | +9.8317e-07 +- 1.6e-05 | +0.07
+    3  +1.2102e-07 +- 3.7e-07 | -2.4321e-05 +- 1.7e-05 | -1.43
+    4  +4.5322e-07 +- 5.2e-07 | -1.5540e-05 +- 2.7e-05 | -0.59
+   chi2/ndf = 2.92/5  p = 0.713   (points are correlated: indicative)
+
+== variance per hit (mean over t of var Re L, per ig; hits and configurations pooled) ==
+  ref: ig0=1.807e-02  ig4=7.540e-27  ig8=1.190e+01  ig9=8.877e-27  ig10=1.004e-26  ig11=9.558e-27
+  se: ig0=6.507e+00  ig4=2.754e+01  ig8=3.572e+00  ig9=2.848e+01  ig10=2.857e+01  ig11=2.834e+01
+  per level (variance over sub-hits, Re), and cost per sub-hit (solves, wall s) from COST lines:
+   level 1: ig0=1.115e-01  ig4=1.105e-01  ig8=5.984e-02  ig9=1.279e-01  ig10=1.405e-01  ig11=1.335e-01   solves/sub-hit 2.0 time/sub-hit 0.00782 s
+   level 2: ig0=1.457e-01  ig4=1.844e-01  ig8=8.788e-02  ig9=2.127e-01  ig10=2.207e-01  ig11=2.128e-01   solves/sub-hit 2.0 time/sub-hit 0.00678 s
+   level 3: ig0=6.267e+00  ig4=2.723e+01  ig8=3.421e+00  ig9=2.809e+01  ig10=2.819e+01  ig11=2.802e+01   solves/sub-hit 1.0 time/sub-hit 0.00338 s

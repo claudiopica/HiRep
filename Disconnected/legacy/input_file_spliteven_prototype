@@ -1,0 +1,32 @@
+GLB_T = 48
+GLB_X = 12
+GLB_Y = 12
+GLB_Z = 12
+NP_T = 1
+NP_X = 1
+NP_Y = 1
+NP_Z = 1
+
+N_REP = 1
+
+rlx_level = 1
+rlx_seed = 1
+rlx_start = new
+rlx_state = rand_state
+rlx_store = 0
+
+
+# Split-even telescopic estimator input
+# Masses must be in increasing order, semicolon-separated
+disc:masses = -0.5;-0.3;-0.1;0.0
+disc:precision = 1e-12
+disc:nhits = 10
+disc:n_smr = 3
+disc:alpha = 0.5
+disc:csw = 1.0
+disc:configlist = prova.txt
+
+# HYP smearing weights 
+HYP:weight0 = 0.75
+HYP:weight1 = 0.60
+HYP:weight2 = 0.30
