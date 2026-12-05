@@ -11,5 +11,7 @@
 - [x] T0: SU(2) clover build + `check_disc_2` rc=0 (7 s); SU(4) 2AS clover toolchain build OK (zz_verify_se); full SU(4) build of the new library: pending (stage 2)
 - [x] CHECKPOINT_0.md
 
+## Stage 2: DONE (T3,T4,T5 pass; see CHECKPOINT_1.md)
+
 ## Next
-Stage 2: library + exactness (T3, T4, T5), CHECKPOINT_1.md.
+Stage 3: driver, example input and configs, compare_disc.py, T9, CHECKPOINT_2.

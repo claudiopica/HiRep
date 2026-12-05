@@ -1,0 +1,16 @@
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/2] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_production.o
+In file included from /Users/pietro/code/software/HiRep/TestProgram/Disconnected/check_spliteven_production.c:11:
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:27:13: warning: unused function 'se_cg_solve' [-Wunused-function]
+   27 | static void se_cg_solve(spinor_field *x, spinor_field *b, double m, void *ctx) {
+      |             ^~~~~~~~~~~
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:54:13: warning: unused function 'se_test_contract_4sp' [-Wunused-function]
+   54 | static void se_test_contract_4sp(spinor_field *A, spinor_field *B, hr_complex *out /*[16*GLB_T]*/) {
+      |             ^~~~~~~~~~~~~~~~~~~~
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:82:13: warning: unused function 'se_test_unit_vector' [-Wunused-function]
+   82 | static void se_test_unit_vector(spinor_field *eta, long i) {
+      |             ^~~~~~~~~~~~~~~~~~~
+3 warnings generated.
+[2/2] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_production 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'

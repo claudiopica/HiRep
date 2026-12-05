@@ -1,0 +1,8 @@
+[READINPUT][0]Warning: input parameter [MPI_BLK_Z] not found in [check_spliteven_exact_B.in]!
+[READINPUT][0]Warning: input parameter [MPI_BLK_Y] not found in [check_spliteven_exact_B.in]!
+[READINPUT][0]Warning: input parameter [MPI_BLK_X] not found in [check_spliteven_exact_B.in]!
+[READINPUT][0]Warning: input parameter [MPI_BLK_T] not found in [check_spliteven_exact_B.in]!
+[READINPUT][0]Warning: input parameter [Forcestat logger level] not found in [check_spliteven_exact_B.in]!
+real 114.47
+user 111.28
+sys 1.03

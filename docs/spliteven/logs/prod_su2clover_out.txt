@@ -1,0 +1,34 @@
+[SYSTEM][0]Gauge group: SU(2)
+[SYSTEM][0]Fermion representation: dim = 2
+[SYSTEM][0][RepID: 0][world_size: 1]
+[SYSTEM][0][MPI_ID: 0][MPI_size: 1]
+[SYSTEM][0]MACROS=-DBC_T_ANTIPERIODIC -DBC_X_PERIODIC -DBC_Y_PERIODIC -DBC_Z_PERIODIC -DWITH_CLOVER -DUPDATE_EO -DNDEBUG -DCHECK_SPINOR_MATCHING -DIO_FLUSH -DNG=2 -DGAUGE_SUN -DREPR_FUNDAMENTAL -DREPR_NAME="REPR_FUNDAMENTAL"
+
+[GEOMETRY_INIT][0]Global size is 4x4x4x4
+[GEOMETRY_INIT][0]Local size is 4x4x4x4
+[GEOMETRY_INIT][0]Extended local size is 4x4x4x4
+[GEOMETRY_INIT][0]The lattice borders are (0,0,0,0)
+[GEOMETRY_INIT][0]Size of the bulk subblocking (2,2,2,2)
+[GEOMETRY_INIT][0]MPI Blocking size (1,1,1,1)
+[GEOMETRY_INIT][0]Process sign is 0
+[GEOMETRY][0]Geometry variable checked
+[GEOMETRY][0]Gauge field: size 256 nbuffer 0 
+[GEOMETRY][0]Spinor field (EO): size 256 nbuffer 0 
+[GEOMETRY][0]Even Spinor field: size 128 nbuffer 0 
+[GEOMETRY][0]Odd Spinor field: size 128 nbuffer 0 
+[READINPUT][0]Warning: input parameter [ranlux store] not found in [check_spliteven_production.in]!
+[READINPUT][0]Warning: input parameter [ranlux start] not found in [check_spliteven_production.in]!
+[READINPUT][0]Warning: input parameter [ranlux state] not found in [check_spliteven_production.in]!
+[SETUP_RANDOM][0]RLXD [1,4242]
+[BCS][0]Gauge field: PERIODIC x PERIODIC PERIODIC PERIODIC
+[BCS][0]Fermion fields: ANTIPERIODIC x PERIODIC PERIODIC PERIODIC
+[MAIN][0]plaq 0.000247
+[RES][0]pair (0.1,0.4) noise 0: gap |lhs-rhs|/|rhs| = 7.240e-14 (rhs=3.436313e+01-2.512e-01i)  heavy rel = 1.343e-18
+[RES][0]pair (0.1,0.4) noise 1: gap |lhs-rhs|/|rhs| = 3.684e-13 (rhs=3.708400e+01-8.000e-01i)  heavy rel = 1.727e-18
+[RES][0]pair (0.1,0.4) noise 2: gap |lhs-rhs|/|rhs| = 4.890e-13 (rhs=3.711869e+01+1.696e-01i)  heavy rel = 1.295e-18
+[RES][0]pair (0.05,0.8) noise 0: gap |lhs-rhs|/|rhs| = 1.336e-13 (rhs=8.587006e+01-2.838e-01i)  heavy rel = 2.133e-19
+[RES][0]pair (0.05,0.8) noise 1: gap |lhs-rhs|/|rhs| = 1.809e-14 (rhs=8.392862e+01+2.436e+00i)  heavy rel = 2.198e-16
+[RES][0]pair (0.05,0.8) noise 2: gap |lhs-rhs|/|rhs| = 1.169e-14 (rhs=8.473077e+01+1.356e+00i)  heavy rel = 0.000e+00
+[RES][0]T5: worst rel dev = 4.890e-13 ; max true residual of calc_propagator = 1.456e-13 (limit 10*sqrt(acc) = 1.0e-11, sqrt(0.5acc)=7.1e-13); solves=30
+[MAIN][0]return_value= 0
+[SYSTEM][0]Process finalized.

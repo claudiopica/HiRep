@@ -1,0 +1,5 @@
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/2] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/zz_verify_se.o
+[2/2] [07;1;31m LINK [0m TestProgram/Disconnected/zz_verify_se 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
