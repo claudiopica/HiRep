@@ -1,0 +1,36 @@
+[SYSTEM][0]Gauge group: SU(2)
+[SYSTEM][0]Fermion representation: dim = 2
+[SYSTEM][0][RepID: 0][world_size: 1]
+[SYSTEM][0][MPI_ID: 0][MPI_size: 1]
+[SYSTEM][0]MACROS=-DBC_T_ANTIPERIODIC -DBC_X_PERIODIC -DBC_Y_PERIODIC -DBC_Z_PERIODIC -DWITH_CLOVER -DUPDATE_EO -DNDEBUG -DCHECK_SPINOR_MATCHING -DIO_FLUSH -DNG=2 -DGAUGE_SUN -DREPR_FUNDAMENTAL -DREPR_NAME="REPR_FUNDAMENTAL"
+
+[GEOMETRY_INIT][0]Global size is 4x4x4x4
+[GEOMETRY_INIT][0]Local size is 4x4x4x4
+[GEOMETRY_INIT][0]Extended local size is 4x4x4x4
+[GEOMETRY_INIT][0]The lattice borders are (0,0,0,0)
+[GEOMETRY_INIT][0]Size of the bulk subblocking (2,2,2,2)
+[GEOMETRY_INIT][0]MPI Blocking size (1,1,1,1)
+[GEOMETRY_INIT][0]Process sign is 0
+[GEOMETRY][0]Geometry variable checked
+[GEOMETRY][0]Gauge field: size 256 nbuffer 0 
+[GEOMETRY][0]Spinor field (EO): size 256 nbuffer 0 
+[GEOMETRY][0]Even Spinor field: size 128 nbuffer 0 
+[GEOMETRY][0]Odd Spinor field: size 128 nbuffer 0 
+[READINPUT][0]Warning: input parameter [ranlux store] not found in [check_spliteven_free.in]!
+[READINPUT][0]Warning: input parameter [ranlux start] not found in [check_spliteven_free.in]!
+[READINPUT][0]Warning: input parameter [ranlux state] not found in [check_spliteven_free.in]!
+[SETUP_RANDOM][0]RLXD [1,4242]
+[BCS][0]Gauge field: PERIODIC x PERIODIC PERIODIC PERIODIC
+[BCS][0]Fermion fields: ANTIPERIODIC x PERIODIC PERIODIC PERIODIC
+[SPLITEVEN][0]COST level 1 (gap) hits 2048 sub 1 solves 4096 time 6.395 s
+[SPLITEVEN][0]COST level 2 (gap) hits 2048 sub 1 solves 4096 time 6.345 s
+[SPLITEVEN][0]COST level 3 (gap) hits 2048 sub 1 solves 4096 time 6.001 s
+[SPLITEVEN][0]COST level 4 (heavy,type0) hits 2048 sub 1 solves 2048 time 3.067 s
+[RES][0]analytic L_8(t) for closure at m1: 1.193442392448e+02
+[RES][0]analytic L_8(t) for gap level: 1.911608224906e+00
+[RES][0]analytic L_8(t) for gap level: 3.033748275277e+00
+[RES][0]analytic L_8(t) for gap level: 5.194243931551e+00
+[RES][0]analytic L_8(t) for heavy level: 1.092046388130e+02
+[RES][0]T6: max rel dev ig=8 = 5.037e-14 ; max |value| in the 15 zero channels = 7.948e-15 ; failing entries 0
+[MAIN][0]return_value= 0
+[SYSTEM][0]Process finalized.
