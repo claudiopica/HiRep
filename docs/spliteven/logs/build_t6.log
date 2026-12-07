@@ -1,0 +1,10 @@
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/2] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_free.o
+In file included from /Users/pietro/code/software/HiRep/TestProgram/Disconnected/check_spliteven_free.c:14:
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:54:13: warning: unused function 'se_test_contract_4sp' [-Wunused-function]
+   54 | static void se_test_contract_4sp(spinor_field *A, spinor_field *B, hr_complex *out /*[16*GLB_T]*/) {
+      |             ^~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[2/2] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_free 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'

@@ -20,7 +20,7 @@ Channel conventions (verified in SU(2) fundamental):
 |---|---|---|---|
 | 0, 8 | g5, 1 | real | complex |
 | 4, 9, 10, 11 | -i g0g5, -i g5 gi | purely imaginary | complex |
-| 1-3, 5-7, 12-15 | C-odd | exactly 0 in (pseudo)real representations (SU(2) FUND verified; SU(4) 2AS expected, not verified) | non-zero noise |
+| 1-3, 5-7, 12-15 | C-odd | exactly 0 in (pseudo)real representations (verified in SU(2) FUND and, on a 4x2^3 random cfg, SU(4) 2AS) | non-zero noise |
 Always use complex products in the analysis. Note that the per-hit values of all channels fluctuate; only their expectation vanishes.
 
 ## 2. Build and run
@@ -81,7 +81,20 @@ python3 spliteven_analysis/compare_disc.py ref_out_0 se_out_0 --nf 2 --channels 
 | stray non-numeric `[CORR]` lines reported by the script | a HiRep routine printing `CORR` (heavy type 6: logger cache, report it) |
 
 ## 7. Choosing masses and hits
-Rule of thumb from Giusti et al. (arXiv:1903.10447): FS1 = target + one heavier mass at `a m_q = m - m_c ~ 0.1`; FS2 = 5 masses `a m_q ~ {target, 0.02, 0.06, 0.15, 0.3}` with more sub-hits at the heavy end (`N_s = 1,1,2,3` for the gaps and 10 for the heavy level). `m_c` is the bare mass where the pion mass vanishes (or `kappa_c`, `m_c = 1/(2 kappa_c) - 4`) on your ensemble. Cost per assembled hit = `n_M * solves(heavy at m_M)` + `sum_k 2 n_k * solves(m_k, m_{k+1})`; heavier masses invert faster. In the SU(2) 8x4^3 example every solve costs ~3.5-8 ms, i.e. a split-even hit (5 solves) is ~6x cheaper than a reference hit (4T = 32 solves at m_1). The measured variance/cost gain (T8) is in FINAL_REPORT.md if T8 was run; otherwise the cost model has not been measured.
+Rule of thumb from Giusti et al. (arXiv:1903.10447): FS1 = target + one heavier mass at `a m_q = m - m_c ~ 0.1`; FS2 = 5 masses `a m_q ~ {target, 0.02, 0.06, 0.15, 0.3}` with more sub-hits at the heavy end (`N_s = 1,1,2,3` for the gaps and 10 for the heavy level). `m_c` is the bare mass where the pion mass vanishes (or `kappa_c`, `m_c = 1/(2 kappa_c) - 4`) on your ensemble. Cost per assembled hit = `n_M * solves(heavy at m_M)` + `sum_k 2 n_k * solves(m_k, m_{k+1})`; heavier masses invert faster. 
+
+### Measured: read this before spending production time (T8)
+SU(2) clover, one 8x4^3 quenched cfg, m = 0.1;0.3;0.6, n_smr=1. **Gain** = var(ref)*time(ref) / (var*time) per hit of L(t), complex variance; >1 means split-even is cheaper than `compute_loops_smeared` for the same error from noise.
+| variant | ig0 | ig4 | ig8 | ig9-11 |
+|---|---|---|---|---|
+| ladder 1;1;1, heavy type 0 | 0.004 | 0.07 | 28 | 0.02-0.03 |
+| ladder 1;1;10, heavy type 0 (near optimal for type 0) | 0.01 | 0.18 | 73 | 0.07-0.08 |
+| heavy type 6, optimal sub-hits (computed from level variances, not run) | 0.09 | 0.78 | 1.6 | 0.44-0.49 |
+| plain volume noise at m_1 (no ladder) | 0.01 | 0.18 | 73 | 0.08 |
+
+**On this setup split-even does not beat the reference except in ig 8**, and in ig 8 plain volume noise does as well. The gap levels are quiet (variance ~0.03-0.04 per sub-hit); the volume-noise heavy level (~2) dominates, and the reference's time+spin dilution is very efficient for ig 0,4,9-11.
+Extrapolation to a time extent 8x longer (T=64), *assuming* per-t variances do not change and only the 4T cost of type 6 grows: type 0: ig0 0.08, ig4 1.4, ig8 580, ig9-11 0.6-0.7; type 6: ig0 0.5, ig4 2, ig8 1.7, ig9-11 1.4-1.6. Not measured; volume, mass and representation dependence unknown. Gauge noise, which neither method reduces, is not included.
+Recommendation: before production, run both programs on a few of your configurations (`se:print_levels=1`) and compare variance*time per channel with `compare_disc.py` (last block). Optimal sub-hits: n_l proportional to sqrt(var_l / time_l). `t8_table.py` does this for the output of `check_spliteven_variance`. Possible improvements, not implemented: spin dilution of the noise in the kernels; a hopping-expansion treatment of the heavy level (as in the paper). Also, since each exact loop is real (ig 0,8) or imaginary (ig 4,9-11), an analysis may drop the other component of each hit before pairing (unbiased; reduces the split-even variance by about 2-5x in ig 4,9-11); this changes the analysis for both programs, so decide it once.
 
 ## 8. Limitations, UNVERIFIED
-MPI execution (code is written for it, serial tests only), GPU (unsupported), SU(4) 2AS statistics and C-odd vanishing (only compile + T5 smoke), LUMI performance, solver iteration counts (not available without editing existing files), heavy type 6 on production lattices (4T solves per sub-hit).
+MPI execution (the new files compile with `-DWITH_MPI`; never run on more than one rank), GPU (unsupported), SU(4) 2AS statistics (only exactness on a 4x2^3 lattice, T5 and a driver smoke run; C-odd channels vanish there to 2e-15), LUMI performance, solver iteration counts (not available without editing existing files), heavy type 6 on production lattices (4T solves per sub-hit).

@@ -1,0 +1,42 @@
+=== su4-2as-clover
+build tests                        PASS
+build drivers                      PASS
+check_spliteven_exact (check_spliteven_exact_A.in) SKIPPED (not run in SU(4))
+check_spliteven_exact (check_spliteven_exact_B.in) SKIPPED (not run in SU(4))
+check_spliteven_production (check_spliteven_production.in) PASS (1s)  [RES][0]T5: worst rel dev = 1.597e-13 ; max true residual of calc_propagator = 1.462e-13 (limit 10*sqrt(acc) = 1.0e-11, sqrt(0.5acc)=7.1e-13); solves= 
+check_spliteven_convention (check_spliteven_convention_A.in) SKIPPED (not run in SU(4))
+check_spliteven_convention (check_spliteven_convention_B.in) SKIPPED (not run in SU(4))
+check_spliteven_stat (check_spliteven_stat.in) SKIPPED (not run in SU(4))
+check_spliteven_free (check_spliteven_free.in) SKIPPED (not run in SU(4))
+overall: PASS
+cp: Make/MkFlags.ini: No such file or directory
+MkFlags.ini restored
+=== su2-wilson
+build tests                        PASS
+build drivers                      PASS
+check_spliteven_exact (check_spliteven_exact_A.in) PASS (72s)  [RES][0]T3 (levels 1..4): max rel dev, non-trivial ig {0,4,8,9,10,11}: 1.344e-10 ; C-odd ig, rel to largest: 8.207e-15 [RES][0]T4 (closure)      : max rel dev, non-trivial ig {0,4,8,9,10,11}: 4.170e-11 ; C-odd ig, rel to largest: 2.399e-16 
+check_spliteven_exact (check_spliteven_exact_B.in) PASS (73s)  [RES][0]T3 (levels 1..4): max rel dev, non-trivial ig {0,4,8,9,10,11}: 1.813e-11 ; C-odd ig, rel to largest: 7.128e-15 [RES][0]T4 (closure)      : max rel dev, non-trivial ig {0,4,8,9,10,11}: 5.402e-12 ; C-odd ig, rel to largest: 5.600e-16 
+check_spliteven_production (check_spliteven_production.in) PASS (1s)  [RES][0]T5: worst rel dev = 4.169e-13 ; max true residual of calc_propagator = 1.193e-13 (limit 10*sqrt(acc) = 1.0e-11, sqrt(0.5acc)=7.1e-13); solves= 
+check_spliteven_convention (check_spliteven_convention_A.in) PASS (0s)  [RES][0]T2a: contract_4sp vs measure_bilinear_loops_4spinorfield: max|diff|/scale = 7.951e-18 [RES][0]T2b (n_smr=0): se_heavy6 vs measure_loops_smeared, 3 hits: max|diff|/scale = 0.000e+00 (scale 1.306e+02) 
+check_spliteven_convention (check_spliteven_convention_B.in) PASS (0s)  [RES][0]T2a: contract_4sp vs measure_bilinear_loops_4spinorfield: max|diff|/scale = 7.951e-18 [RES][0]T2b (n_smr=2): se_heavy6 vs measure_loops_smeared, 3 hits: max|diff|/scale = 0.000e+00 (scale 5.735e+00) 
+check_spliteven_stat (check_spliteven_stat.in) PASS (55s)  [RES][0]T7 split-even ladder (M=3): 96 z-values (0 zero-variance parts skipped): max|z| = 2.77, chi2 = 96.8 (dof ~ 96), rms err/sigma1 at n=25,50,100: [RES][0]T7 reference (type 6) control: 48 z-values (48 zero-variance parts skipped): max|z| = 2.40, chi2 = 46.1 (dof ~ 48), rms err/sigma1 at n=25,50, 
+check_spliteven_free (check_spliteven_free.in) PASS (18s)  [RES][0]T6: max rel dev ig=8 = 5.037e-14 ; max |value| in the 15 zero channels = 7.948e-15 ; failing entries 0 
+overall: PASS
+cp: Make/MkFlags.ini: No such file or directory
+MkFlags.ini restored
+=== su2-clover
+build tests                        PASS
+build drivers                      PASS
+check_spliteven_exact (check_spliteven_exact_A.in) PASS (111s)  [RES][0]T3 (levels 1..4): max rel dev, non-trivial ig {0,4,8,9,10,11}: 1.261e-11 ; C-odd ig, rel to largest: 1.441e-14 [RES][0]T4 (closure)      : max rel dev, non-trivial ig {0,4,8,9,10,11}: 3.193e-12 ; C-odd ig, rel to largest: 4.753e-16 
+check_spliteven_exact (check_spliteven_exact_B.in) PASS (112s)  [RES][0]T3 (levels 1..4): max rel dev, non-trivial ig {0,4,8,9,10,11}: 5.821e-12 ; C-odd ig, rel to largest: 1.269e-14 [RES][0]T4 (closure)      : max rel dev, non-trivial ig {0,4,8,9,10,11}: 1.520e-12 ; C-odd ig, rel to largest: 1.626e-15 
+check_spliteven_production (check_spliteven_production.in) PASS (1s)  [RES][0]T5: worst rel dev = 4.890e-13 ; max true residual of calc_propagator = 1.456e-13 (limit 10*sqrt(acc) = 1.0e-11, sqrt(0.5acc)=7.1e-13); solves= 
+check_spliteven_convention (check_spliteven_convention_A.in) PASS (0s)  [RES][0]T2a: contract_4sp vs measure_bilinear_loops_4spinorfield: max|diff|/scale = 9.937e-18 [RES][0]T2b (n_smr=0): se_heavy6 vs measure_loops_smeared, 3 hits: max|diff|/scale = 0.000e+00 (scale 1.337e+02) 
+check_spliteven_convention (check_spliteven_convention_B.in) PASS (0s)  [RES][0]T2a: contract_4sp vs measure_bilinear_loops_4spinorfield: max|diff|/scale = 9.937e-18 [RES][0]T2b (n_smr=2): se_heavy6 vs measure_loops_smeared, 3 hits: max|diff|/scale = 0.000e+00 (scale 5.993e+00) 
+check_spliteven_stat (check_spliteven_stat.in) PASS (78s)  [RES][0]T7 split-even ladder (M=3): 96 z-values (0 zero-variance parts skipped): max|z| = 2.81, chi2 = 96.5 (dof ~ 96), rms err/sigma1 at n=25,50,100: [RES][0]T7 reference (type 6) control: 48 z-values (48 zero-variance parts skipped): max|z| = 2.21, chi2 = 40.2 (dof ~ 48), rms err/sigma1 at n=25,50, 
+check_spliteven_free (check_spliteven_free.in) PASS (22s)  [RES][0]T6: max rel dev ig=8 = 5.037e-14 ; max |value| in the 15 zero channels = 7.948e-15 ; failing entries 0 
+overall: PASS
+cp: Make/MkFlags.ini: No such file or directory
+MkFlags.ini restored
+=== check_disc_2 (su2 clover)
+check_disc_2 rc=0
+MkFlags identical to original

@@ -1,0 +1,11 @@
+build tests                        PASS
+build drivers                      PASS
+check_spliteven_exact (check_spliteven_exact_A.in) SKIPPED (not run in SU(4))
+check_spliteven_exact (check_spliteven_exact_B.in) SKIPPED (not run in SU(4))
+check_spliteven_production (check_spliteven_production.in) PASS (0s)  [RES][0]T5: worst rel dev = 1.597e-13 ; max true residual of calc_propagator = 1.462e-13 (limit 10*sqrt(acc) = 1.0e-11, sqrt(0.5acc)=7.1e-13); solves= 
+check_spliteven_convention (check_spliteven_convention_A.in) SKIPPED (not run in SU(4))
+check_spliteven_convention (check_spliteven_convention_B.in) SKIPPED (not run in SU(4))
+check_spliteven_stat (check_spliteven_stat.in) SKIPPED (not run in SU(4))
+check_spliteven_free (check_spliteven_free.in) SKIPPED (not run in SU(4))
+overall: PASS
+MkFlags.ini restored

@@ -14,7 +14,7 @@ case $CASE in
   *) echo "usage: $0 su2-wilson|su2-clover|su4-2as-clover"; exit 2;;
 esac
 BK=$(mktemp /tmp/MkFlags.XXXXXX); cp Make/MkFlags.ini "$BK"
-restore() { cp "$BK" Make/MkFlags.ini; rm -f "$BK" Make/MkFlags.ini.bak; echo "MkFlags.ini restored"; }
+restore() { if cp "$BK" "$ROOT/Make/MkFlags.ini"; then rm -f "$BK" "$ROOT/Make/MkFlags.ini.bak"; echo "MkFlags.ini restored"; else echo "ERROR: could not restore MkFlags.ini, backup kept in $BK"; fi; }
 trap restore EXIT
 [ "${SE_MAC_SHIM:-0}" = 1 ] && export PATH="$ROOT/scripts/mac_shim:$PATH"
 LOG=docs/spliteven/logs/suite_$CASE; mkdir -p "$LOG"

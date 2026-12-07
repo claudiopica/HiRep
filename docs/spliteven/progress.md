@@ -17,3 +17,6 @@
 
 ## Next
 Stage 4: USER_GUIDE, DEV_NOTES, FINAL_REPORT, scripts/spliteven_tests.sh, tier B tests (T2,T11,T7,T10,T12,T6,T8).
+
+## Stage 4: DONE (2026-12-07)
+USER_GUIDE, DEV_NOTES, FINAL_REPORT, test script; tier B T2, T11, T7, T10, T12, T6, T8 all run (T8 first, at Pietro's request). Final suite PASS, `check_disc_2` rc=0, MkFlags.ini restored. Next: nothing; branch not pushed.

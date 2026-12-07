@@ -1,0 +1,203 @@
+Creating build dir [/Users/pietro/code/software/HiRep/build]
+Generating Ninja build file [/Users/pietro/code/software/HiRep/build/build.ninja]
+ninja: Entering directory `/Users/pietro/code/software/HiRep'
+[1/174] [07;1;31m GPU GOMETRY HEADERS [0m /Users/pietro/code/software/HiRep/Include/Geometry/strided_reads.h
+[2/174] [07;1;31m APPROX DB [0m /Users/pietro/code/software/HiRep/LibHR/Update/approx_data.db
+[3/174] [07;1;31m SUN HEADERS [0m /Users/pietro/code/software/HiRep/Include/Core/suN.h /Users/pietro/code/software/HiRep/Include/Core/suN_types.h
+[4/174] [07;1;31m CINFO [0m /Users/pietro/code/software/HiRep/LibHR/Utils/cinfo.c
+[5/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/Make/Utils/autosun/writeREPR.o
+[6/174] [07;1;31m LINK [0m /Users/pietro/code/software/HiRep/Make/Utils/autosun/writeREPR 
+[7/174] [07;1;31m SUN REPRESENTATION [0m /Users/pietro/code/software/HiRep/Include/Core/suN_repr_func.h
+[8/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Error/error_gpu.o
+[9/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Error/print_trace.o
+[10/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Core/global.o
+[11/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Error/error.o
+[12/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/communications_reduced.o
+[13/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/geometry_init_gpu.o
+[14/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Core/spinor_field.o
+[15/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/communications.o
+[16/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/geometry_init.o
+[17/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/hr_sendrecv.o
+[18/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/gpu_affinity.o
+[19/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/init_gpu.o
+[20/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/print_wdmatrix.o
+[21/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/geometry_SAP.o
+[22/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/BiCGstab.o
+[23/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/process_init.o
+[24/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/cg_mshift.o
+[25/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/cg_mshift_def.o
+[26/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/global_sum.o
+[27/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/cg_mshift_flt.o
+[28/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/g5QMR_trunc.o
+[29/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/SAP_precondition.o
+[30/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/MINRES_mshift.o
+[31/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/jacobi.o
+[32/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/MINRES.o
+[33/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/archive.o
+[34/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/g5QMR_mshift.o
+[35/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/archive_spinors.o
+[36/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/eva.o
+[37/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/archive_su2quat.o
+[38/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/new_geom.o
+[39/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/gpu_info.o
+[40/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/endian.o
+[41/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Memory/amalloc.o
+[42/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/logger.o
+[43/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/read_input.o
+[44/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/ran_utils.o
+[45/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/gauss.o
+[46/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/random_momenta.o
+[47/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/random_fields.o
+[48/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/IO/read_action.o
+[49/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/random_spinor_field.o
+[50/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Memory/memory.o
+[51/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/test_geometry_mpi.o
+[52/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/random_su2.o
+[53/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/random_suNg.o
+[54/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/ranlxd.o
+[55/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/D_ff.o
+[56/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Statistics/base_stat.o
+[57/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Statistics/jacknife.o
+[58/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Random/ranlxs.o
+[59/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/cabmar.o
+[60/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Geometry/geometry_mpi_eo.o
+[61/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/D_update.o
+[62/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/field_update.o
+[63/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/find_spec_limits.o
+[64/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_hmc.o
+[65/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force0.o
+[66/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_hmc_tm.o
+[67/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_rhmc.o
+[68/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/clover_tools.o
+[69/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_4f.o
+[70/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/scalarfield_operations.o
+[71/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/integrators.o
+[72/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/group_represent.o
+[73/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/local_action.o
+[74/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_ff.o
+[75/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/Dphi_flt.o
+[76/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_scalar.o
+[77/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hasen.o
+[78/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hasen_ff.o
+[79/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hasen_tm.o
+[80/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hasen_tm_alt.o
+[81/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hmc.o
+[82/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_lw.o
+[83/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_hmc_ff.o
+[84/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_pg.o
+[85/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_rhmc.o
+[86/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_tm.o
+[87/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_scalar.o
+[88/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mon_tm_alt.o
+[89/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_hmc_ff.o
+[90/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/monomials_core.o
+[91/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/representation.o
+[92/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/mre.o
+[93/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/rational_functions.o
+[94/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/update_hb.o
+[95/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/update_mt.o
+[96/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/background_field.o
+[97/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/boundary_conditions.o
+[98/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/Dphi.o
+[99/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/update_hb_multilevel.o
+[100/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/boundary_conditions_core.o
+[101/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/cinfo.o
+[102/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/clover_exp.o
+[103/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/diag_hmat.o
+[104/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/data_storage.o
+[105/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/det_Cmplx_Ng.o
+[106/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/eva_deflation.o
+[107/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/eigval.o
+[108/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/factorial.o
+[109/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/gauge_anisotropy.o
+[110/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/inv_Cmplx_Ng.o
+[111/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/metrics.o
+[112/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/print_compile_options.o
+[113/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/schrodinger_functional.o
+[114/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/stout_smearing.o
+[115/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/gaussian_smearing.o
+[116/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/shift_fields.o
+[117/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/staples.o
+[118/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/force_fermion_core.o
+[119/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/single_double_utils.o
+[120/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/spatial_transformations.o
+[121/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/timing.o
+[122/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/test_utils.o
+[123/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/work_space.o
+[124/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/baryon_measurements.o
+[125/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/suN_exp_group.o
+[126/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/four_fermion_meas.o
+[127/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/calc_prop_ff.o
+[128/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/calc_prop.o
+[129/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/glueballs.o
+[130/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_baryons.o
+[131/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/suN_utils.o
+[132/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/gaugefix.o
+[133/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_mesons_ff.o
+[134/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_ff.o
+[135/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_scattering.o
+[136/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_mesons.o
+[137/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/meson_measurements.o
+[138/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/meson_measurements_ff.o
+[139/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/HYP_smearing.o
+[140/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_scattering_tools.o
+[141/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/pta_qprop.o
+[142/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/luscherweisz.o
+[143/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/polyakov.o
+[144/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/rotated_corrs_gm.o
+[145/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/rotated_corrs_gp.o
+[146/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/rotated_corrs_lm.o
+[147/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/rotated_corrs_lp.o
+[148/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/sf_action.o
+[149/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/sf_pcac.o
+[150/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Utils/wilsonflow.o
+[151/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/sources.o
+[152/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/spliteven.o
+[153/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Update/gauge_observables.o
+[154/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_exact.o
+[155/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_production.o
+In file included from /Users/pietro/code/software/HiRep/TestProgram/Disconnected/check_spliteven_production.c:11:
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:27:13: warning: unused function 'se_cg_solve' [-Wunused-function]
+   27 | static void se_cg_solve(spinor_field *x, spinor_field *b, double m, void *ctx) {
+      |             ^~~~~~~~~~~
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:54:13: warning: unused function 'se_test_contract_4sp' [-Wunused-function]
+   54 | static void se_test_contract_4sp(spinor_field *A, spinor_field *B, hr_complex *out /*[16*GLB_T]*/) {
+      |             ^~~~~~~~~~~~~~~~~~~~
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:82:13: warning: unused function 'se_test_unit_vector' [-Wunused-function]
+   82 | static void se_test_unit_vector(spinor_field *eta, long i) {
+      |             ^~~~~~~~~~~~~~~~~~~
+3 warnings generated.
+[156/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_convention.o
+In file included from /Users/pietro/code/software/HiRep/TestProgram/Disconnected/check_spliteven_convention.c:10:
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:82:13: warning: unused function 'se_test_unit_vector' [-Wunused-function]
+   82 | static void se_test_unit_vector(spinor_field *eta, long i) {
+      |             ^~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[157/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Inverters/linear_algebra.o
+[158/174] [07;1;31m AR [0m /Users/pietro/code/software/HiRep/build/libhr.a
+[159/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_stat.o
+[160/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/TestProgram/Disconnected/check_spliteven_free.o
+In file included from /Users/pietro/code/software/HiRep/TestProgram/Disconnected/check_spliteven_free.c:14:
+/Users/pietro/code/software/HiRep/TestProgram/Disconnected/se_test_common.h:54:13: warning: unused function 'se_test_contract_4sp' [-Wunused-function]
+   54 | static void se_test_contract_4sp(spinor_field *A, spinor_field *B, hr_complex *out /*[16*GLB_T]*/) {
+      |             ^~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[161/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/z2semwall.o
+[162/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/wilsonloops.o
+[163/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/mesons.o
+[164/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/glueballs_op.o
+[165/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/measure_renormalization.o
+[166/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/z2semwall_new.o
+[167/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/torellons_op.o
+[168/174] [07;1;31m CC [0m /Users/pietro/code/software/HiRep/build/LibHR/Observables/loop_tools.o
+[169/174] [07;1;31m AR [0m /Users/pietro/code/software/HiRep/build/libhrobservables.a
+[170/174] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_convention 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
+[171/174] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_exact 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
+[172/174] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_production 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
+[173/174] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_free 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
+[174/174] [07;1;31m LINK [0m TestProgram/Disconnected/check_spliteven_stat 
+ld: warning: ignoring duplicate libraries: '-lhrobservables'
