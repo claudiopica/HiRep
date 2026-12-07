@@ -1,0 +1,84 @@
+
+== variance of L(t), complex (per hit) ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11   solves   time/ms
+ref_type6_m1               9.12e-04   1.81e-02   6.43e+00   7.25e-03   8.05e-03   8.21e-03      32     116.7
+std_volume_m1              2.65e+00   3.04e+00   2.73e+00   2.98e+00   3.10e+00   3.07e+00       1       3.8
+gap_m1_m2                  2.84e-02   3.00e-02   2.98e-02   2.87e-02   2.98e-02   3.01e-02       2       6.9
+gap_m2_m3                  3.84e-02   4.24e-02   4.14e-02   4.10e-02   3.91e-02   4.09e-02       2       6.2
+heavy_type0_m3             1.73e+00   2.19e+00   1.71e+00   2.05e+00   2.00e+00   1.93e+00       1       3.0
+heavy_type6_m3             2.27e-04   5.22e-03   4.89e+00   2.19e-03   2.23e-03   2.20e-03      32      88.6
+ladder_1_1_1               1.80e+00   2.02e+00   1.70e+00   2.17e+00   2.11e+00   2.16e+00       5      16.0
+ladder_1_1_10              2.36e-01   2.72e-01   2.35e-01   2.68e-01   2.69e-01   2.72e-01      14      43.6
+
+== variance of L(t), signal component (per hit) ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11   solves   time/ms
+ref_type6_m1               9.12e-04   1.81e-02   6.43e+00   7.25e-03   8.05e-03   8.21e-03      32     116.7
+std_volume_m1              2.40e+00   7.89e-01   1.92e+00   6.28e-01   6.31e-01   6.41e-01       1       3.8
+gap_m1_m2                  2.33e-02   1.83e-02   1.05e-02   1.37e-02   1.40e-02   1.50e-02       2       6.9
+gap_m2_m3                  3.24e-02   2.33e-02   1.67e-02   1.70e-02   1.72e-02   1.71e-02       2       6.2
+heavy_type0_m3             1.62e+00   3.61e-01   1.36e+00   2.99e-01   2.79e-01   2.91e-01       1       3.0
+heavy_type6_m3             2.27e-04   5.22e-03   4.89e+00   2.19e-03   2.23e-03   2.20e-03      32      88.6
+ladder_1_1_1               1.68e+00   3.86e-01   1.29e+00   3.16e-01   3.20e-01   3.28e-01       5      16.0
+ladder_1_1_10              2.14e-01   8.02e-02   1.59e-01   6.23e-02   5.86e-02   5.82e-02      14      43.6
+
+== variance of time average, complex (per hit) ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11   solves   time/ms
+ref_type6_m1               1.11e-04   2.39e-03   9.65e-01   9.83e-04   9.95e-04   9.59e-04      32     116.7
+std_volume_m1              3.25e-01   3.70e-01   3.12e-01   3.66e-01   3.78e-01   4.14e-01       1       3.8
+gap_m1_m2                  4.61e-03   4.77e-03   5.01e-03   4.77e-03   4.66e-03   5.09e-03       2       6.9
+gap_m2_m3                  6.03e-03   6.62e-03   6.92e-03   6.37e-03   5.43e-03   5.87e-03       2       6.2
+heavy_type0_m3             2.05e-01   2.41e-01   1.91e-01   2.69e-01   2.35e-01   2.26e-01       1       3.0
+heavy_type6_m3             2.53e-05   5.23e-04   6.54e-01   2.60e-04   2.82e-04   3.17e-04      32      88.6
+ladder_1_1_1               2.30e-01   2.39e-01   2.06e-01   3.43e-01   2.73e-01   3.24e-01       5      16.0
+ladder_1_1_10              2.98e-02   3.41e-02   3.43e-02   3.37e-02   3.38e-02   3.37e-02      14      43.6
+
+== variance of time average, signal component (per hit) ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11   solves   time/ms
+ref_type6_m1               1.11e-04   2.39e-03   9.65e-01   9.83e-04   9.95e-04   9.59e-04      32     116.7
+std_volume_m1              3.25e-01   8.08e-02   1.99e-01   9.13e-02   9.03e-02   9.88e-02       1       3.8
+gap_m1_m2                  4.32e-03   2.86e-03   1.03e-03   2.81e-03   2.63e-03   3.01e-03       2       6.9
+gap_m2_m3                  5.74e-03   3.67e-03   1.71e-03   3.22e-03   2.79e-03   3.11e-03       2       6.2
+heavy_type0_m3             2.05e-01   3.39e-02   1.45e-01   4.27e-02   3.76e-02   3.90e-02       1       3.0
+heavy_type6_m3             2.53e-05   5.23e-04   6.54e-01   2.60e-04   2.82e-04   3.17e-04      32      88.6
+ladder_1_1_1               2.29e-01   4.32e-02   1.55e-01   4.45e-02   3.90e-02   4.50e-02       5      16.0
+ladder_1_1_10              2.92e-02   9.58e-03   2.21e-02   8.91e-03   9.25e-03   8.65e-03      14      43.6
+
+== gain over the reference at equal wall time: L(t), complex ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11
+std_volume_m1                0.0106      0.183       72.6     0.0751     0.0802     0.0827
+ladder_1_1_1                0.00368      0.065       27.5     0.0243     0.0277     0.0277
+ladder_1_1_10                0.0103      0.178       73.3     0.0725     0.0803     0.0807
+optimal, heavy_type0         0.0105      0.171       73.1     0.0728     0.0823     0.0855
+   optimal n1:n2:n3  ig0 1:1.2:12 | ig4 1:1.3:13 | ig8 1:1.2:12 | ig9 1:1.3:13 | ig10 1:1.2:13 | ig11 1:1.2:12
+optimal, heavy_type6         0.0928      0.777       1.58      0.439      0.487      0.489
+   optimal n1:n2:n3  ig0 1:1.2:0.025 | ig4 1:1.3:0.12 | ig8 1:1.2:3.6 | ig9 1:1.3:0.077 | ig10 1:1.2:0.076 | ig11 1:1.2:0.075
+
+== gain over the reference at equal wall time: L(t), signal component ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11
+std_volume_m1                0.0117      0.707        103      0.357      0.394      0.395
+ladder_1_1_1                0.00396       0.34       36.2      0.167      0.183      0.182
+ladder_1_1_10                0.0114      0.603        108      0.312      0.368      0.378
+optimal, heavy_type0         0.0115      0.675        111      0.342      0.394      0.387
+   optimal n1:n2:n3  ig0 1:1.2:13 | ig4 1:1.2:6.8 | ig8 1:1.3:17 | ig9 1:1.2:7.1 | ig10 1:1.2:6.8 | ig11 1:1.1:6.7
+optimal, heavy_type6          0.109       1.05       1.64      0.736      0.803      0.807
+   optimal n1:n2:n3  ig0 1:1.2:0.028 | ig4 1:1.2:0.15 | ig8 1:1.3:6 | ig9 1:1.2:0.11 | ig10 1:1.2:0.11 | ig11 1:1.1:0.11
+
+== gain over the reference at equal wall time: time average, complex ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11
+std_volume_m1                0.0106        0.2       95.4     0.0831     0.0812     0.0715
+ladder_1_1_1                0.00352      0.073         34     0.0209     0.0265     0.0216
+ladder_1_1_10               0.00999      0.188       75.3     0.0782     0.0788     0.0762
+optimal, heavy_type0         0.0098      0.185       86.1      0.071     0.0812     0.0784
+   optimal n1:n2:n3  ig0 1:1.2:10 | ig4 1:1.2:11 | ig8 1:1.2:9.4 | ig9 1:1.2:11 | ig10 1:1.1:11 | ig11 1:1.1:10
+optimal, heavy_type6         0.0739      0.778       1.76      0.406      0.428      0.376
+   optimal n1:n2:n3  ig0 1:1.2:0.021 | ig4 1:1.2:0.092 | ig8 1:1.2:3.2 | ig9 1:1.2:0.065 | ig10 1:1.1:0.069 | ig11 1:1.1:0.07
+
+== gain over the reference at equal wall time: time average, signal component ==
+estimator                       ig0        ig4        ig8        ig9       ig10       ig11
+std_volume_m1                0.0106      0.915        150      0.333       0.34        0.3
+ladder_1_1_1                0.00352      0.404       45.4      0.161      0.186      0.155
+ladder_1_1_10                0.0102      0.669        117      0.296      0.288      0.297
+optimal, heavy_type0        0.00998      0.757        159      0.284      0.323      0.289
+   optimal n1:n2:n3  ig0 1:1.2:11 | ig4 1:1.2:5.3 | ig8 1:1.4:18 | ig9 1:1.1:5.9 | ig10 1:1.1:5.8 | ig11 1:1.1:5.5
+optimal, heavy_type6         0.0777       1.09       1.85      0.614      0.645      0.552
+   optimal n1:n2:n3  ig0 1:1.2:0.021 | ig4 1:1.2:0.12 | ig8 1:1.4:7 | ig9 1:1.1:0.085 | ig10 1:1.1:0.091 | ig11 1:1.1:0.091
