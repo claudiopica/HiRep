@@ -16,7 +16,9 @@ typedef struct {
     char cfg[256];
     int n_smr;
     double alpha, w0, w1, w2;
-    input_record_t read[7];
+    double m1, m2, m3, prec, csw;
+    int ns, nr, pilot;
+    input_record_t read[15];
 } in_t;
 static in_t IN = { .read = { { "cfg", "se:cfg = %s", STRING_T, IN.cfg },
                              { "n_smr", "se:n_smr = %d", INT_T, &IN.n_smr },
@@ -24,6 +26,14 @@ static in_t IN = { .read = { { "cfg", "se:cfg = %s", STRING_T, IN.cfg },
                              { "w0", "HYP:weight0 = %lf", DOUBLE_T, &IN.w0 },
                              { "w1", "HYP:weight1 = %lf", DOUBLE_T, &IN.w1 },
                              { "w2", "HYP:weight2 = %lf", DOUBLE_T, &IN.w2 },
+                             { "m1", "se:m1 = %lf", DOUBLE_T, &IN.m1 },
+                             { "m2", "se:m2 = %lf", DOUBLE_T, &IN.m2 },
+                             { "m3", "se:m3 = %lf", DOUBLE_T, &IN.m3 },
+                             { "prec", "se:precision = %lf", DOUBLE_T, &IN.prec },
+                             { "csw", "se:csw = %lf", DOUBLE_T, &IN.csw },
+                             { "ns", "se:ns = %d", INT_T, &IN.ns },
+                             { "nr", "se:nr = %d", INT_T, &IN.nr },
+                             { "pilot", "se:pilot = %d", INT_T, &IN.pilot },
                              { NULL, NULL, INT_T, NULL } } };
 
 static const int CH[6] = { 0, 4, 8, 9, 10, 11 };
@@ -96,8 +106,9 @@ int main(int argc, char *argv[]) {
     setup_process(&argc, &argv);
     setup_gauge_fields();
     IN.cfg[0] = 0; IN.n_smr = 1; IN.alpha = 0.3; IN.w0 = 0.75; IN.w1 = 0.6; IN.w2 = 0.3;
+    IN.m1 = 0.1; IN.m2 = 0.3; IN.m3 = 0.6; IN.prec = 1e-24; IN.csw = 1.0; IN.ns = 400; IN.nr = 200; IN.pilot = 0;
     read_input(IN.read, get_input_filename());
-    double csw = 1.0;
+    double csw = IN.csw;
 #if defined(WITH_CLOVER) || defined(WITH_EXPCLOVER)
     set_csw(&csw);
 #endif
@@ -106,24 +117,25 @@ int main(int argc, char *argv[]) {
     represent_gauge_field();
     se_gammas_init();
     const int LEN = 16 * GLB_T;
-    double m[3] = { 0.1, 0.3, 0.6 };
+    double m[3] = { IN.m1, IN.m2, IN.m3 };
     suNg_field *HYP = alloc_suNg_field(&glattice);
     suNf_field *HYP_f = alloc_suNf_field(&glattice);
     double w[3] = { IN.w0, IN.w1, IN.w2 };
     HYP_smearing(HYP, u_gauge, w);
     represent_smeared_field(HYP, HYP_f);
 
-    se_prod_solver *ps = se_prod_solver_new(1e-24);
+    se_prod_solver *ps = se_prod_solver_new(IN.prec);
     se_ctx c;
     memset(&c, 0, sizeof(c));
     c.n_smr = IN.n_smr; c.alpha = IN.alpha; c.HYP_f = HYP_f;
     c.solve = se_prod_solve; c.solve_ctx = ps; c.source = src_z2;
     c.release = (void (*)(void *))se_prod_solver_release;
-    c.precision = 1e-24;
+    c.precision = IN.prec;
     c.HYP_weight[0] = IN.w0; c.HYP_weight[1] = IN.w1; c.HYP_weight[2] = IN.w2;
     se_ctx_init(&c);
 
-    const int NR = 200, NS = 400;
+    const int NR = IN.nr, NS = IN.ns;
+    /* se:pilot = 1: only the three estimators of the difference m1 - m2 (cheap enough for production volumes) */
     hr_complex *L = malloc(sizeof(hr_complex) * (size_t)NS * LEN);
     spinor_field *eta = alloc_spinor_field(1, &glattice);
     long s0;
@@ -131,6 +143,7 @@ int main(int argc, char *argv[]) {
 #define START s0 = c.nsolves; t0 = wall()
 #define STOP(name, n) report(name, L, n, c.nsolves - s0, wall() - t0)
 
+    if (!IN.pilot) {
     START; se_heavy6(&c, m[0], NR, L); STOP("ref_type6_m1", NR);
     START;
     for (int i = 0; i < NS; i++) { z2_spinor_field(eta); se_heavy_hit(&c, eta, m[0], L + (size_t)i * LEN); }
@@ -145,6 +158,7 @@ int main(int argc, char *argv[]) {
     STOP("heavy_type0_m3", NS);
     START; se_heavy6(&c, m[2], NR, L); STOP("heavy_type6_m3", NR);
 
+    }
     /* Trace differences L(m_r) - L(m_s) with three estimators, each using the same noise at both masses:
      * split-even (gap kernel), standard volume noise, time+spin dilution (reference path). */
     {
@@ -154,14 +168,14 @@ int main(int argc, char *argv[]) {
 
         /* control: the reference path must reproduce itself after an RNG reset */
         rlxd_get(state);
-        se_heavy6(&c, m[0], 2, L);
+        se_heavy6(&c, m[0], 1, L);
         rlxd_reset(state);
-        se_heavy6(&c, m[0], 2, Ls);
+        se_heavy6(&c, m[0], 1, Ls);
         double dmax = 0;
-        for (int i = 0; i < 2 * LEN; i++) { dmax = fmax(dmax, cabs(L[i] - Ls[i])); }
+        for (int i = 0; i < LEN; i++) { dmax = fmax(dmax, cabs(L[i] - Ls[i])); }
         lprintf("RES", 0, "T8NOISE max abs difference after RNG reset %.3e\n", dmax);
 
-        for (int k = 0; k < 2; k++) {
+        for (int k = 0; k < (IN.pilot ? 1 : 2); k++) {
             START;
             for (int i = 0; i < NS; i++) { z2_spinor_field(eta); se_gap_hit(&c, eta, m[k], m[k + 1], L + (size_t)i * LEN); }
             STOP(nm[k][0], NS);
@@ -186,7 +200,7 @@ int main(int argc, char *argv[]) {
     }
 
     int choices[2][3] = { { 1, 1, 1 }, { 1, 1, 10 } };
-    for (int q = 0; q < 2; q++) {
+    for (int q = 0; q < (IN.pilot ? 0 : 2); q++) {
         se_ladder_par p = { .M = 3, .m = m, .N = NR, .n_l = choices[q], .heavy_type = 0, .print_levels = 0 };
         START;
         se_ladder(&c, &p, L, NULL);
