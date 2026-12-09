@@ -73,6 +73,22 @@ static void report(const char *name, const hr_complex *L, int N, long solves, do
         }
         lprintf("RES", 0, "T8VAR %s %d %.6e %.6e %.6e %.6e\n", name, ig, v[0], v[1], v[2], v[3]);
     }
+    for (int a = 0; a < 6; a++) {
+        int ig = CH[a];
+        int im = !(ig == 0 || ig == 8);
+        double sum = 0, sum2 = 0;
+        for (int i = 0; i < N; i++) {
+            double x = 0;
+            for (int u = 0; u < GLB_T; u++) {
+                hr_complex v = L[(size_t)i * LEN + ig * GLB_T + u];
+                x += (im ? cimag(v) : creal(v)) / GLB_T;
+            }
+            sum += x;
+            sum2 += x * x;
+        }
+        double mean = sum / N;
+        lprintf("RES", 0, "T8MEAN %s %d %.10e %.10e\n", name, ig, mean, sqrt((sum2 - N * mean * mean) / (N - 1) / N));
+    }
     lprintf("RES", 0, "T8COST %s %d %.4f %.6e\n", name, N, (double)solves / N, secs / N);
 }
 
@@ -128,6 +144,46 @@ int main(int argc, char *argv[]) {
     for (int i = 0; i < NS; i++) { z2_spinor_field(eta); se_heavy_hit(&c, eta, m[2], L + (size_t)i * LEN); }
     STOP("heavy_type0_m3", NS);
     START; se_heavy6(&c, m[2], NR, L); STOP("heavy_type6_m3", NR);
+
+    /* Trace differences L(m_r) - L(m_s) with three estimators, each using the same noise at both masses:
+     * split-even (gap kernel), standard volume noise, time+spin dilution (reference path). */
+    {
+        int *state = malloc(sizeof(int) * rlxd_size());
+        hr_complex *Ls = malloc(sizeof(hr_complex) * (size_t)NS * LEN);
+        const char *nm[2][3] = { { "diff_split_12", "diff_std_12", "diff_dil_12" }, { "diff_split_23", "diff_std_23", "diff_dil_23" } };
+
+        /* control: the reference path must reproduce itself after an RNG reset */
+        rlxd_get(state);
+        se_heavy6(&c, m[0], 2, L);
+        rlxd_reset(state);
+        se_heavy6(&c, m[0], 2, Ls);
+        double dmax = 0;
+        for (int i = 0; i < 2 * LEN; i++) { dmax = fmax(dmax, cabs(L[i] - Ls[i])); }
+        lprintf("RES", 0, "T8NOISE max abs difference after RNG reset %.3e\n", dmax);
+
+        for (int k = 0; k < 2; k++) {
+            START;
+            for (int i = 0; i < NS; i++) { z2_spinor_field(eta); se_gap_hit(&c, eta, m[k], m[k + 1], L + (size_t)i * LEN); }
+            STOP(nm[k][0], NS);
+            START;
+            for (int i = 0; i < NS; i++) {
+                z2_spinor_field(eta);
+                se_heavy_hit(&c, eta, m[k], L + (size_t)i * LEN);
+                se_heavy_hit(&c, eta, m[k + 1], Ls + (size_t)i * LEN);
+                for (int q = 0; q < LEN; q++) { L[(size_t)i * LEN + q] -= Ls[(size_t)i * LEN + q]; }
+            }
+            STOP(nm[k][1], NS);
+            START;
+            rlxd_get(state);
+            se_heavy6(&c, m[k], NR, L);
+            rlxd_reset(state);
+            se_heavy6(&c, m[k + 1], NR, Ls);
+            for (size_t q = 0; q < (size_t)NR * LEN; q++) { L[q] -= Ls[q]; }
+            STOP(nm[k][2], NR);
+        }
+        free(state);
+        free(Ls);
+    }
 
     int choices[2][3] = { { 1, 1, 1 }, { 1, 1, 10 } };
     for (int q = 0; q < 2; q++) {
