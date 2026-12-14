@@ -43,6 +43,7 @@ import gzip
 import json
 import os
 import re
+import sys
 
 import numpy as np
 
@@ -91,10 +92,37 @@ def channel_is_vev(fields):
     return "(0,0,0)" in fields and "A1plusOhP" in fields
 
 
+def _context_quiet():
+    """Silence C-level stdout (the BDIO/Bison library prints its own
+    progress lines; pyobs has no switch for them).  C stdio buffers
+    must be flushed inside the window, or the messages reappear after
+    the fd is restored."""
+    import contextlib
+    import ctypes
+    import os
+
+    @contextlib.contextmanager
+    def _quiet():
+        sys.stdout.flush()
+        ctypes.CDLL(None).fflush(None)
+        devnull = os.open(os.devnull, os.O_WRONLY)
+        saved = os.dup(1)
+        os.dup2(devnull, 1)
+        try:
+            yield
+        finally:
+            sys.stdout.flush()
+            ctypes.CDLL(None).fflush(None)
+            os.dup2(saved, 1)
+            os.close(devnull)
+            os.close(saved)
+
+    return _quiet()
 def load_onept(fname):
     """Load one 1pt channel file (.pyobs or .json.gz)."""
     if fname.endswith(".pyobs"):
-        return _load_pyobs(fname)
+        with _context_quiet():
+            return _load_pyobs(fname)
     if fname.endswith(".json.gz"):
         return _load_pyerrors(fname)
     raise ValueError("unsupported file type: " + fname)
@@ -569,7 +597,8 @@ def save_pyobs(fname, Ct, meta):
     }
     for k in ("Lt", "taumin", "taumax", "vev", "pairs", "average", "binsize", "ename", "tag"):
         save[k] = meta[k]
-    pyobs.IO.save(fname, save)
+    with _context_quiet():
+        pyobs.IO.save(fname, save)
 
 
 def save_pyerrors(fname, Ct, meta):

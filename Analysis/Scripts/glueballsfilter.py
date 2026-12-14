@@ -190,8 +190,28 @@ def write_pyobs_channels(collect, chaninfo, logname):
                 icnfg=[cfgids],shape=(len(times),arr.shape[2]))
         # reference convention (create_observables.py): the archive carries
         # the measured time grid and the operator count alongside the data
-        pyobs.IO.save(stem+".pyobs",{'onept': o, 'tsl': np.array(times),
-                                     'Nops': arr.shape[2]})
+        # the BDIO/Bison library prints its own progress lines; silence
+        # them (C stdio buffers flushed inside the window, else the
+        # messages reappear after the fd is restored)
+        import contextlib, ctypes
+        @contextlib.contextmanager
+        def _quiet():
+            sys.stdout.flush()
+            ctypes.CDLL(None).fflush(None)
+            devnull=os.open(os.devnull,os.O_WRONLY)
+            saved=os.dup(1)
+            os.dup2(devnull,1)
+            try:
+                yield
+            finally:
+                sys.stdout.flush()
+                ctypes.CDLL(None).fflush(None)
+                os.dup2(saved,1)
+                os.close(devnull)
+                os.close(saved)
+        with _quiet():
+            pyobs.IO.save(stem+".pyobs",{'onept': o, 'tsl': np.array(times),
+                                         'Nops': arr.shape[2]})
         print("Wrote",stem+".pyobs",":",len(cfgids),"configurations,",len(times),
               "times,",arr.shape[2],"operators")
 
