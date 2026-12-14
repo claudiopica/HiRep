@@ -247,6 +247,9 @@ def load_input_groups(groups):
     chan = None
     seen_rn = {}
     for gi, files in enumerate(groups):
+        print("loading replica group %d/%d (%d files): %s"
+              % (gi + 1, len(groups), len(files), os.path.basename(os.path.dirname(files[0]))),
+              flush=True)
         f_g = parse_stem(files[0])
         c = load_onept(files[0])
         for f in files[1:]:
@@ -291,7 +294,7 @@ def config_hygiene(channel, exclude, multiplicity, keep_all):
             if bad.any():
                 print(
                     "WARNING: replica %s: dropping non-standard configuration ids %s"
-                    % (rname, icnfg[bad])
+                    % (rname, icnfg[bad]), flush=True
                 )
             mask = ~bad
         if exclude:
@@ -320,7 +323,8 @@ def block_onept(channel, binsize):
         if n != len(icnfg):
             print(
                 "WARNING: replica %s: dropping %d leftover configurations "
-                "(binsize %d does not divide %d)" % (rname, len(icnfg) - n, binsize, len(icnfg))
+                "(binsize %d does not divide %d)" % (rname, len(icnfg) - n, binsize, len(icnfg)),
+                flush=True
             )
         d = dat[:n].reshape(n // binsize, binsize, dat.shape[1], dat.shape[2]).mean(axis=1)
         ic = icnfg[:n].reshape(n // binsize, binsize)[:, 0]
@@ -400,7 +404,9 @@ def build_pyobs(channel, pairlist, vev, average_mode):
     else:
         data = [dat for _, _, dat in channel.replicas]
     corr = []
-    for tau, h in pairlist:
+    import time
+    t_start = time.time()
+    for itau, (tau, h) in enumerate(pairlist):
         id0 = np.array([np.where(tsl == t0)[0][0] for _, t0, _ in h])
         id1 = np.array([np.where(tsl == t1)[0][0] for _, _, t1 in h])
         o = pyobs.observable(description="2pt tau=%d" % tau)
@@ -414,6 +420,8 @@ def build_pyobs(channel, pairlist, vev, average_mode):
                 shape=(len(h), len(ops), len(ops)),
             )
         corr.append(_average_pyobs(o, average_mode))
+        print("  tau %2d/%d (%2d pairs) done, elapsed %6.1fs"
+              % (itau + 1, len(pairlist), len(h), time.time() - t_start), flush=True)
     Ct = pyobs.remove_tensor(pyobs.stack(corr))
     return Ct
 
@@ -478,13 +486,14 @@ def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
             "replication of the reference; the pyerrors backend reproduces the "
             "same rule but can stop at different pairs (measured: with few "
             "configurations the results differ substantially between backends, "
-            "while the plain mode is exact across backends)."
+            "while the plain mode is exact across backends).", flush=True
         )
     total = sum(len(h) for _, h in pairlist)
     if total * len(ops) ** 2 > 500000:
         print(
             "WARNING: pyerrors backend will build %d observables; this may "
-            "be slow (consider --ops subsetting or the pyobs backend)" % (total * len(ops) ** 2)
+            "be slow (consider --ops subsetting or the pyobs backend)" % (total * len(ops) ** 2),
+            flush=True
         )
     corr = []
     for tau, h in pairlist:
@@ -747,10 +756,11 @@ def main():
         else:
             Ct = build_pyerrors(chan, pairlist, vev, args.average_mode)
             save_pyerrors(out, Ct, meta)
-        print("Wrote", out)
+        print("Wrote", out, flush=True)
     print(
         "channel %s | tag %s | ops %d/%d | vev %s | pairs %s | %d taus | %s"
-        % (fields, tag, len(ops), chan.nops, vev, args.pairs, len(pairlist), args.average_mode)
+        % (fields, tag, len(ops), chan.nops, vev, args.pairs, len(pairlist), args.average_mode),
+        flush=True
     )
 
 
