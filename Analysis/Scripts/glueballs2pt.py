@@ -9,8 +9,10 @@ construction from the 1pt files produced by glueballsfilter.py -P
 {pyobs,pyerrors}, with these generalizations:
 
   * input in either library format (.pyobs / .json.gz), auto-detected;
-    multiple input files of the same channel are measurement chunks /
-    replicas (config ids must be disjoint);
+    each -i occurrence is one measurement stream (its files, e.g. the
+    chunked logs of one run, are pooled and ordered by configuration
+    id); repeated -i occurrences are independent runs (replicas), which
+    may share configuration numbering;
   * gb + tor merge (--tor) into a joint 'gbtor' operator set;
   * channel naming: outputs follow the reference convention
     2pt_<tag>_<channel>_blocked{binsize}[_srcavr][<suffix>], tag in
@@ -197,12 +199,62 @@ def merge_gb_tor(gb, tor):
     return out
 
 
+def pool_replicas_list(replicas, label):
+    """Merge replicas into one, ordered by configuration id (the
+    reference's merge_single_run semantics for chunks of one run)."""
+    ic = np.concatenate([r[1] for r in replicas])
+    dat = np.concatenate([r[2] for r in replicas], axis=0)
+    order = np.argsort(ic)
+    return [(label, ic[order], dat[order])]
+
+
+def load_input_groups(groups):
+    """Load -i (or --tor) argument groups. Each group is one measurement
+    stream: the files within it must be the same channel with the same
+    time grid and ensemble, and are pooled into a single replica ordered
+    by configuration id.  Different groups are independent runs
+    (replicas) and may share configuration numbering.  Returns
+    (channel fields, OneptChannel)."""
+    fields = None
+    chan = None
+    seen_rn = {}
+    for gi, files in enumerate(groups):
+        f_g = parse_stem(files[0])
+        c = load_onept(files[0])
+        for f in files[1:]:
+            c2 = load_onept(f)
+            if parse_stem(f) != f_g:
+                raise ValueError("group mixes channels: %s vs %s" % (files[0], f))
+            if not np.array_equal(c2.tsl, c.tsl):
+                raise ValueError("group files have different time grids: %s" % f)
+            if c2.ename != c.ename:
+                raise ValueError("group files have different ensemble names: %s" % f)
+            c.replicas.extend(c2.replicas)
+        if len(files) > 1:
+            c.replicas = pool_replicas_list(c.replicas, "g%d" % (gi + 1))
+        for ri, (rn, ic, dat) in enumerate(c.replicas):
+            if rn in seen_rn:
+                rn = "%s_%d" % (rn, gi + 1)
+            seen_rn[rn] = True
+            c.replicas[ri] = (rn, ic, dat)
+        if fields is None:
+            fields, chan = f_g, c
+        else:
+            if f_g != fields:
+                raise ValueError("input groups mix channels: %s vs %s" % (fields, f_g))
+            if not np.array_equal(c.tsl, chan.tsl):
+                raise ValueError("input groups have different time grids")
+            if c.ename != chan.ename:
+                raise ValueError("input groups have different ensemble names")
+            chan.replicas.extend(c.replicas)
+    return fields, chan
+
+
 def config_hygiene(channel, exclude, multiplicity, keep_all):
     """Reference hygiene: drop configurations that are not multiples of
     1000 (loudly, unless keep_all), apply the exclude list, divide ids
     by the multiplicity, detect doublers."""
     out = []
-    seen = {}
     for rname, icnfg, dat in channel.replicas:
         if keep_all:
             mask = np.ones(len(icnfg), dtype=bool)
@@ -224,13 +276,6 @@ def config_hygiene(channel, exclude, multiplicity, keep_all):
                 "(the reference calls this 'analysis is doomed to fail')"
                 % (rname, u[c > 1])
             )
-        key = tuple(ic)
-        if key in seen:
-            raise ValueError(
-                "configuration ids repeat across input files (%s and %s); "
-                "refusing to pool duplicate measurements" % (seen[key], rname)
-            )
-        seen[key] = rname
         out.append((rname, ic, dat[mask]))
     channel.replicas = out
     return channel
@@ -385,6 +430,12 @@ def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
     tsl = channel.tsl
     ops = channel.selected_ops
     reps = channel.replicas
+    # replicas may share configuration numbering (independent runs over
+    # the same ensemble): pyerrors needs distinct ensemble names per stream
+    if len(reps) > 1:
+        names = [("%s_%s" % (ename, re.sub(r"\W+", "_", rn))) for rn, _, _ in reps]
+    else:
+        names = [ename]
     if vev:
         alldat = np.concatenate([dat for _, _, dat in reps], axis=0)
         mean = alldat.mean(axis=0)
@@ -412,7 +463,6 @@ def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
         id0 = np.array([np.where(tsl == t0)[0][0] for _, t0, _ in h])
         id1 = np.array([np.where(tsl == t1)[0][0] for _, _, t1 in h])
         npair = len(h)
-        icnfg = np.concatenate([ic for _, ic, _ in data], axis=0)
         # per pair, per element: pooled samples
         mat = np.empty((npair, len(ops), len(ops)), dtype=object)
         for k in range(npair):
@@ -422,8 +472,23 @@ def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
             ]
             for a in range(len(ops)):
                 for b in range(len(ops)):
-                    samples = np.concatenate([d2[:, a, b] for d2 in d2s], axis=0)
-                    mat[k, a, b] = pyerrors.Obs([list(samples)], [ename], idl=[list(icnfg)])
+                    # one Obs per replica stream (distinct ensemble names;
+                    # pyerrors forbids one Obs over multiple ensembles),
+                    # combined with configuration-count weights -> the
+                    # pooled mean, mirroring the pyobs replica semantics
+                    reps_obs = []
+                    ncfgs = []
+                    for (rn, ic, _), d2, nm in zip(data, d2s, names):
+                        reps_obs.append(
+                            pyerrors.Obs([[float(x) for x in d2[:, a, b]]], [nm], idl=[list(ic)])
+                        )
+                        ncfgs.append(len(ic))
+                    tot = float(sum(ncfgs))
+                    combined = None
+                    for o_r, n_r in zip(reps_obs, ncfgs):
+                        term = (n_r / tot) * o_r
+                        combined = term if combined is None else combined + term
+                    mat[k, a, b] = combined
         corr.append(_average_pyerrors(mat, average_mode, stau))
     Ct = np.empty((len(pairlist), len(ops), len(ops)), dtype=object)
     for i, m in enumerate(corr):
@@ -536,10 +601,14 @@ def save_pyerrors(fname, Ct, meta):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("-i", "--input", nargs="+", required=True,
-                    help="1pt file(s) of one channel (.pyobs/.json.gz); multiple files are chunks/replicas")
-    ap.add_argument("--tor", nargs="+", default=None,
-                    help="tor 1pt file(s) of the same channel, merged into gbtor")
+    ap.add_argument("-i", "--input", action="append", nargs="+", required=True,
+                    help="1pt file(s) of one channel (.pyobs/.json.gz). Each -i "
+                         "occurrence is ONE measurement stream: files within it "
+                         "(chunks of one run) are pooled. Repeat -i for independent "
+                         "runs (replicas); config numbering may then overlap.")
+    ap.add_argument("--tor", action="append", nargs="+", default=None,
+                    help="tor 1pt file(s), grouped like -i; the k-th --tor group "
+                         "pairs with the k-th -i group (pass them in the same order)")
     ap.add_argument("-o", "--output-dir", default=".")
     ap.add_argument("--format", choices=["pyobs", "pyerrors", "both"], default="both")
     ap.add_argument("--Lt", type=int, required=True,
@@ -569,42 +638,19 @@ def main():
                     help="keep configurations whose ids are not multiples of 1000")
     args = ap.parse_args()
 
-    chan = load_onept(args.input[0])
-    fields = parse_stem(args.input[0])
-    for f in args.input[1:]:
-        c2 = load_onept(f)
-        if parse_stem(f) != fields:
-            raise ValueError("input files mix channels: %s vs %s" % (args.input[0], f))
-        if not np.array_equal(c2.tsl, chan.tsl):
-            raise ValueError("input files have different time grids")
-        if c2.ename != chan.ename:
-            raise ValueError("input files have different ensemble names")
-        for rn, ic, dat in c2.replicas:
-            chan.replicas.append((rn + "_b", ic, dat))
+    fields, chan = load_input_groups(args.input)
     torchan = None
     if args.tor:
-        torchan = load_onept(args.tor[0])
-        for f in args.tor[1:]:
-            c2 = load_onept(f)
-            for rn, ic, dat in c2.replicas:
-                torchan.replicas.append((rn + "_b", ic, dat))
+        tor_fields, torchan = load_input_groups(args.tor)
+        if tor_fields != fields:
+            raise ValueError("--tor channel differs from the -i channel")
     if args.ename:
         chan.ename = args.ename
 
-    def pool_replicas(channel):
-        """Merge all loaded chunks into a single replica, ordered by
-        configuration id (the reference's merge_single_run semantics for
-        chunks of one measurement run)."""
-        ic = np.concatenate([r[1] for r in channel.replicas])
-        dat = np.concatenate([r[2] for r in channel.replicas], axis=0)
-        order = np.argsort(ic)
-        channel.replicas = [("pooled", ic[order], dat[order])]
-        return channel
-
     if args.pool:
-        chan = pool_replicas(chan)
+        chan.replicas = pool_replicas_list(chan.replicas, "pooled")
         if torchan is not None:
-            torchan = pool_replicas(torchan)
+            torchan.replicas = pool_replicas_list(torchan.replicas, "pooled")
 
     exclude = [int(x) for x in args.exclude.split(",")] if args.exclude else []
     chan = config_hygiene(chan, exclude, args.config_multiplicity, args.keep_all)
@@ -629,7 +675,7 @@ def main():
     chan.selected_ops = ops
 
     if tag == "auto":
-        base = os.path.basename(args.input[0])
+        base = os.path.basename(args.input[0][0])
         if "1ptTor_" in base or "_tor_" in base:
             tag = "tor"
         else:

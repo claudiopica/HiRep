@@ -179,6 +179,12 @@ def write_pyobs_channels(collect, chaninfo, logname):
         idlines,_=channel_identification(headerline,chaninfo,logname,None)
         description=headerline.strip()+" | "+" | ".join(idlines)
         cfgids,times,arr=assemble_channel_arrays(configrows)
+        if(len(cfgids)<2):
+            # pyobs cannot create an observable from a single configuration
+            # (its delta bookkeeping needs at least two icnfg entries)
+            print("WARNING:",stem+".pyobs:","only",len(cfgids),
+                  "configuration(s) in this chunk; pyobs requires >= 2 - channel skipped")
+            continue
         o=pyobs.observable(description=description)
         o.create(ename,[arr.reshape(len(cfgids)*len(times)*arr.shape[2])],
                 icnfg=[cfgids],shape=(len(times),arr.shape[2]))
@@ -204,9 +210,11 @@ def write_pyerrors_channels(collect, chaninfo, logname):
         description=headerline.strip()+" | "+" | ".join(idlines)
         cfgids,times,arr=assemble_channel_arrays(configrows)
         if(len(cfgids)<5):
-            sys.stderr.write("pyerrors requires at least 5 configurations ("+
-                               str(len(cfgids))+" given for "+stem+")\n")
-            sys.exit(1)
+            # pyerrors requires at least 5 samples per observable; skip the
+            # channel for this chunk (loudly) instead of aborting the run
+            print("WARNING:",stem+".json.gz:","only",len(cfgids),
+                  "configuration(s) in this chunk; pyerrors requires >= 5 - channel skipped")
+            continue
         ntimes=len(times)
         nop=arr.shape[2]
         re_=np.array([[pyerrors.Obs([[arr[c,t,op].real for c in range(len(cfgids))]],
