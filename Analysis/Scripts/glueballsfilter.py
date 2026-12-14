@@ -62,45 +62,165 @@ def find_channel_info(linfile_name):
                     multiplets.setdefault(key,[]).append(lline.rstrip("\n"))
             elif("Blocking iteration on the observables" in lline):
                 blockingline=lline.rstrip("\n")
-            elif("[Measure ML][0]1pt function" in lline):
+            elif(("[Measure ML][0]1pt function" in lline) or ("[Measure ML][0]1ptTor function" in lline)):
                 lastheader=lline
-            elif("[Measure ML][0]Op id=" in lline and lastheader is not None):
+            elif(("[Measure ML][0]Op id=" in lline or "[Measure ML][0]Tor id=" in lline)
+                and lastheader is not None):
                 opidlines.setdefault(lastheader,lline.rstrip("\n"))
             if(lnmeas==2):
                 break
     return multiplets,blockingline,opidlines
 
-def write_channel_comments(ofile, headerline, chaninfo, logname, kstring):
-    """Write the operator-identification comments at the top of an
-    output file and verify their coherence with the channel: the
-    number of Op ids times the blocking iterations must equal nop,
-    and the 1pt multiplet ids must match the Op id list."""
+def channel_identification(headerline, chaninfo, logname, kstring):
+    """Operator-identification comment lines (without leading '# ')
+    for a channel header line, as a list of strings.  For Tor channels
+    (1ptTor) the 1pt_tor multiplet and Tor id lines are used and no
+    blocking repetition applies; for 1pt channels all multiplet lines
+    matching the channel are listed."""
     multiplets,blockingline,opidlines=chaninfo
     key=channel_key_from_header(headerline)
     nop=int(headerline.split("nop=")[-1])
+    istor="[Measure ML][0]1ptTor function " in headerline
+    lines=[]
     ok=False
     if(key is not None and key in multiplets):
         for mline in multiplets[key]:
-            ofile.write("# "+mline+"\n")
-        ok=True
+            if(istor and re.search(r"\]1pt_tor Irrep multiplets", mline)):
+                lines.append(mline)
+                ok=True
+            if(not istor and re.search(r"\]1pt Irrep multiplets", mline)):
+                lines.append(mline)
+                ok=True
     opid=opidlines.get(headerline)
     if(opid is not None):
-        ofile.write("# "+opid+"\n")
+        lines.append(opid)
         ok=True
-    if(blockingline is not None):
-        ofile.write("# "+blockingline+"\n")
+    if(not istor and blockingline is not None):
+        lines.append(blockingline)
     if(kstring):
-        ofile.write("# selected operators (csv, 0-based): "+kstring+"\n")
+        lines.append("selected operators (csv, 0-based): "+kstring)
     if(not ok):
-        ofile.write("# (no operator identification lines found in "+logname+" for this channel)\n")
-        return
+        lines.append("(no operator identification lines found in "+logname+" for this channel)")
+        return lines, None
     if(opid is None or key is None):
-        return
+        return lines, None
+    if(istor):
+        # Tor channels: Tor id count must equal nop (no blocking repetition)
+        ids=[int(x) for x in opid.split("Tor id=",1)[1].split()]
+        if(len(ids)!=nop):
+            sys.stderr.write("Incoherent Tor channel (striping): Tor id count "+str(len(ids))+
+                              " does not match nop "+str(nop)+"\n")
+            sys.exit(1)
+        return lines, len(ids)
     ids=[int(x) for x in opid.split("Op id=",1)[1].split("(repeated")[0].split()]
     nblocking=1
     if(blockingline is not None):
-        nblocking=int(blockingline.split("=")[-1])
+        nblocking=parse_nblocking(blockingline)
     check_channel_coherence("striping", key, ids, nop, nblocking, multiplets)
+    return lines, len(ids)*nblocking
+
+def write_channel_comments(ofile, headerline, chaninfo, logname, kstring):
+    """Write the operator-identification comments at the top of an
+    output file and verify their coherence with the channel."""
+    lines,_=channel_identification(headerline, chaninfo, logname, kstring)
+    for mline in lines:
+        ofile.write("# "+mline+"\n")
+
+def find_ensemble_name(linfile_name):
+    """Ensemble label from the configuration path in the log: the
+    directory prefix before /cnfg/ of the first Configuration line."""
+    with open(linfile_name) as lfile:
+        for line in lfile:
+            if("[MAIN][0]Configuration " in line and " from " in line):
+                path=line.split(" from ",1)[1].strip()
+                base=path.rsplit("/",1)[-1]
+                pre=base.rstrip("0123456789")
+                if(not pre):
+                    pre=base
+                pre=pre.replace(":","_").replace(" ","_")
+                return pre
+    sys.stderr.write("No configuration path found in "+linfile_name+"\n")
+    sys.exit(1)
+
+def assemble_channel_arrays(configrows):
+    """From the per-configuration rows collected in -P mode
+    (list of (config id, [(t, vals), ...])), assemble
+    (sorted config ids, sorted times, complex array [config, t, op]).
+    All configurations must carry identical time sets and row widths."""
+    if(not configrows):
+        sys.stderr.write("Empty channel data\n")
+        sys.exit(1)
+    cfgids=sorted(cid for cid,_ in configrows)
+    if(len(set(cfgids))!=len(cfgids)):
+        sys.stderr.write("Duplicate configuration ids in channel data\n")
+        sys.exit(1)
+    times=sorted(configrows[0][1][0] and set(t for t,_ in configrows[0][1]))
+    nop=len(configrows[0][1][0][1])
+    out=np.zeros((len(cfgids),len(times),nop),dtype=complex)
+    for i,(cid,rows) in enumerate(configrows):
+        if(set(t for t,_ in rows)!=set(times)):
+            sys.stderr.write("Inconsistent time set for configuration "+str(cid)+"\n")
+            sys.exit(1)
+        for t,vals in rows:
+            if(len(vals)!=nop):
+                sys.stderr.write("Inconsistent row width at t="+str(t)+"\n")
+                sys.exit(1)
+            out[i,times.index(t),:]=vals
+    return cfgids,times,out
+
+def write_pyobs_channels(collect, chaninfo, logname):
+    """-P pyobs: one .pyobs archive per channel, observable of shape
+    (ntimes, nops), complex, one delta per configuration (icnfg = the
+    measurement ids), with the channel identification as description."""
+    import pyobs
+    ename=find_ensemble_name(logname)
+    for headerline in sorted(collect):
+        stem,istor,configrows=collect[headerline]
+        idlines,_=channel_identification(headerline,chaninfo,logname,None)
+        description=headerline.strip()+" | "+" | ".join(idlines)
+        cfgids,times,arr=assemble_channel_arrays(configrows)
+        o=pyobs.observable(description=description)
+        o.create(ename,[arr.reshape(len(cfgids)*len(times)*arr.shape[2])],
+                icnfg=[cfgids],shape=(len(times),arr.shape[2]))
+        # reference convention (create_observables.py): the archive carries
+        # the measured time grid and the operator count alongside the data
+        pyobs.IO.save(stem+".pyobs",{'onept': o, 'tsl': np.array(times),
+                                     'Nops': arr.shape[2]})
+        print("Wrote",stem+".pyobs",":",len(cfgids),"configurations,",len(times),
+              "times,",arr.shape[2],"operators")
+
+def write_pyerrors_channels(collect, chaninfo, logname):
+    """-P pyerrors: one .json.gz file per channel.  The pyerrors JSON
+    format carries real Obs only, so complex data are exported as two
+    arrays, the real and imaginary parts, each of shape (ntimes, nops),
+    with the configuration ids as idl."""
+    import pyerrors
+    from pyerrors import input as peinput
+    import json
+    ename=find_ensemble_name(logname)
+    for headerline in sorted(collect):
+        stem,istor,configrows=collect[headerline]
+        idlines,_=channel_identification(headerline,chaninfo,logname,None)
+        description=headerline.strip()+" | "+" | ".join(idlines)
+        cfgids,times,arr=assemble_channel_arrays(configrows)
+        if(len(cfgids)<5):
+            sys.stderr.write("pyerrors requires at least 5 configurations ("+
+                               str(len(cfgids))+" given for "+stem+")\n")
+            sys.exit(1)
+        ntimes=len(times)
+        nop=arr.shape[2]
+        re_=np.array([[pyerrors.Obs([[arr[c,t,op].real for c in range(len(cfgids))]],
+                    [ename],idl=[cfgids]) for op in range(nop)] for t in range(ntimes)],
+                    dtype=object)
+        im_=np.array([[pyerrors.Obs([[arr[c,t,op].imag for c in range(len(cfgids))]],
+                    [ename],idl=[cfgids]) for op in range(nop)] for t in range(ntimes)],
+                    dtype=object)
+        # the JSON format carries Obs only: the time grid and operator count
+        # travel as a JSON payload inside the description
+        meta=' | META '+json.dumps({"tsl": list(times), "Nops": nop})
+        peinput.json.dump_to_json([re_,im_],stem+".json.gz",description=description+meta)
+        print("Wrote",stem+".json.gz",":",len(cfgids),"configurations,",len(times),
+              "times,",nop,"operators")
 
 def correlator_def(l_inputfile,g_correlator_list):
     tmpfile=open(l_inputfile,'r')
@@ -136,21 +256,33 @@ def correlator_meas(nmeas,corr_data,sub_data,l_correlator_list,file):
         np.savetxt(file, sum)
 
 
-def onept_outfilename(instring):
+def channel_stem(instring):
+    """Output file stem (no extension) and stream type for a 1pt or
+    1ptTor channel header line; the second return value is True for
+    Tor (Polyakov) channels."""
+    if("[Measure ML][0]1ptTor function " in instring):
+        head=instring.split("[Measure ML][0]1ptTor function ",1)[1]
+        head="_".join(list(head.split(' ')[i] for i in [-6,-5,-2,-4,-3]))
+        return prepend+("1ptTor_"+head).translate(trantab2), True
     head=instring.split("[Measure ML][0]1pt function ",1)[1]
     head="_".join(list(head.split(' ')[i] for i in [-6,-5,-2,-4,-3]))
-    return prepend+("1pt_"+head+".dat").translate(trantab2)
+    return prepend+("1pt_"+head).translate(trantab2), False
+
+def onept_outfilename(instring):
+    return channel_stem(instring)[0]+".dat"
 
 
 def find_outfile_list(instring,linfile_name):
     lnmeas=0
     file_irreps=[]
+    file_irreps_all=[]
     with open(linfile_name) as lfile:
         for lline in lfile:
             if(measure_marker_id(lline) is not None):
                 lnmeas+=1
-            elif("[Measure ML][0]1pt function" in lline):
-                file_irreps.append(onept_outfilename(lline))
+            elif(("[Measure ML][0]1pt function" in lline) or ("[Measure ML][0]1ptTor function" in lline)):
+                file_irreps.append(channel_stem(lline)[0]+".dat")
+                file_irreps_all.append(channel_stem(lline)[0]+".dat")
             if(lnmeas==2):
                 break
     req_irreps=[]
@@ -179,6 +311,11 @@ def find_outfile_list(instring,linfile_name):
                 print(name)
             sys.exit(1)
         file_irreps=tmp_irreps
+    if(instring):
+        # Tor channels are not selected by -q: include all present
+        for name in file_irreps_all:
+            if(name.startswith(prepend+"1ptTor_") and name not in file_irreps):
+                file_irreps.append(name)
     return file_irreps
  
 
@@ -243,6 +380,19 @@ def define_verify_operator_list(lin_op_string,linfile_name,lirrep):
     return lret
 
 
+def parse_nblocking(blockingline):
+    """Number of blocking iterations from the log's blocking line.
+    Two formats exist: 'Blocking iteration on the observables=N'
+    (multiplier N), and 'Blocking iteration on the observables
+    (start/end)=(a/b)' (multiplier b; b=0 means no blocking, i.e. the
+    observables are not repeated: multiplier 1)."""
+    if(blockingline is None):
+        return 1
+    tail=blockingline.split("=")[-1]
+    if("/" in tail):
+        tail=tail.rstrip(")").split("/")[-1]
+    return max(1,int(tail))
+
 def check_channel_coherence(context, key, ids, nop, nblocking, multiplets):
     """Verify that the operator identification of a channel is coherent:
     #Op-ids x nblocking == nop, and the 1pt multiplet ids match the
@@ -276,7 +426,7 @@ def validate_log(linfile_name, chaninfo):
     multiplets,blockingline,opidlines=chaninfo
     nblocking=1
     if(blockingline is not None):
-        nblocking=int(blockingline.split("=")[-1])
+        nblocking=parse_nblocking(blockingline)
     blocks={}
     cur=None
     curheader=None
@@ -306,7 +456,8 @@ def validate_log(linfile_name, chaninfo):
                     blocks[bid]=cur
                     cur=None
                 lastid=mid
-            elif("[Measure ML][0]1pt function" in lline):
+            elif(("[Measure ML][0]1pt function" in lline) or
+                 ("[Measure ML][0]1ptTor function" in lline)):
                 if(cur is None):
                     cur={}
                 if(expectopid):
@@ -324,7 +475,7 @@ def validate_log(linfile_name, chaninfo):
                 curheader=lline
                 expectopid=True
                 measuredata=True
-            elif("[Measure ML][0]Op id=" in lline):
+            elif(("[Measure ML][0]Op id=" in lline) or ("[Measure ML][0]Tor id=" in lline)):
                 if(cur is None or curheader is None or curheader not in cur or not expectopid):
                     sys.stderr.write("Corrupted log (line "+str(lineno)+"): Op id line outside a channel header\n")
                     sys.exit(1)
@@ -414,6 +565,13 @@ def validate_log(linfile_name, chaninfo):
     for bid in refkey:
         for hdr in blocks[bid]:
             key=channel_key_from_header(hdr)
+            if("[Measure ML][0]1ptTor function" in hdr):
+                ids=[int(x) for x in blocks[bid][hdr][0].split("Tor id=",1)[1].split()]
+                if(len(ids)!=blocks[bid][hdr][1]):
+                    sys.stderr.write("Corrupted log: measure block "+str(bid)+": Tor id count "+
+                        str(len(ids))+" does not match nop "+str(blocks[bid][hdr][1])+" for "+hdr[:80]+"\n")
+                    sys.exit(1)
+                continue
             ids=[int(x) for x in blocks[bid][hdr][0].split("Op id=",1)[1].split("(repeated")[0].split()]
             check_channel_coherence("block "+str(bid), key, ids, blocks[bid][hdr][1], nblocking, multiplets)
     print("Log validation passed:",len(blocks),"complete measure blocks,",len(ref),"channels, all blocks consistent")
@@ -440,12 +598,35 @@ if __name__ == '__main__':
                     help='select only the specified operators for striping (csv starting from 0), must always be used in conjuction to -q and only one irrep\n')
     parser.add_argument('-B', required=False, type=int,
                     help='bin the data, to give B final bins\n')
+    parser.add_argument('-P', required=False, type=str, choices=['pyobs','pyerrors'],
+                    help='output format for the 1pt functions: pyobs (.pyobs archive) or pyerrors (.json.gz). REPLACES the .dat text output. Implies -s. Tor (1ptTor) channels present in the log are always included; -q selects only 1pt channels.\n')
 
     args = parser.parse_args()
     inputdata_filename=args.i
 
     if(args.B):
         args.c=True
+
+    if(args.P):
+        args.s=True
+        for bad in ('y','c','a'):
+            if(getattr(args,bad)):
+                sys.stderr.write("The -P output mode is incompatible with -"+bad+" (which consumes the .dat text output)\n")
+                sys.exit(1)
+        if(args.B):
+            sys.stderr.write("The -P output mode is incompatible with -B\n")
+            sys.exit(1)
+        if(args.k):
+            sys.stderr.write("The -P output mode is incompatible with -k (complete channels are exported)\n")
+            sys.exit(1)
+        try:
+            if(args.P=="pyobs"):
+                import pyobs
+            else:
+                import pyerrors
+        except ImportError:
+            sys.stderr.write("The -P "+args.P+" mode requires the "+args.P+" package to be installed\n")
+            sys.exit(1)
 
     if(args.c):
         args.y=True
@@ -478,6 +659,16 @@ if __name__ == '__main__':
             print("Directory" , prepend ,  "created.") 
         if(prepend[-1]!="/"):
             prepend+="/"
+    if(args.k):
+        # NB: 'any' is shadowed by the pylab import (numpy.any); use a loop
+        torpresent=False
+        for name in find_outfile_list(args.q,inputdata_filename):
+            if(name.startswith(prepend+"1ptTor_")):
+                torpresent=True
+        if(torpresent):
+            sys.stderr.write("Operator selection (-k) is not supported when the log contains Tor channels\n")
+            sys.exit(1)
+
     if(args.b or args.y or args.c):
         bstat="./bstat"
         if(args.b):
@@ -517,6 +708,11 @@ if __name__ == '__main__':
         curmeas=-1
         closinglog=False
         pending={}
+        # -P mode: per channel header line -> [stem, is_tor,
+        #   list of (config id, list of (t, [complex values]))]
+        pyobs_collect={}
+        pending_pyobs={}
+        ext = (args.P=="pyobs" and ".pyobs") or (args.P=="pyerrors" and ".json.gz") or ".dat"
         with open(inputdata_filename) as file:
             for line in file:
                 mid=measure_marker_id(line)
@@ -524,7 +720,7 @@ if __name__ == '__main__':
                     countmeas+=1
                     if("& update#" in line):
                         closinglog=True
-                    if(pending):
+                    if(pending or pending_pyobs):
                         # flush the rows of the block that just ended.
                         # Opening-marker logs: its id is the PREVIOUS marker's
                         # (curmeas); closing-marker ('& update') logs: the
@@ -534,18 +730,29 @@ if __name__ == '__main__':
                             for row in pending[fw]:
                                 fw.write(str(flushid)+" "+row)
                             del pending[fw]
+                        for hk in list(pending_pyobs):
+                            rows=pending_pyobs.pop(hk)
+                            pyobs_collect[hk][2].append((flushid,rows))
                     curmeas=mid
-                elif("[Measure ML][0]1pt function" in line):
+                elif(("[Measure ML][0]1pt function" in line) or
+                     ("[Measure ML][0]1ptTor function" in line)):
                     if(not(line in activemeas)):
-                        outfile=onept_outfilename(line)
-                        if(outfile in outfilelist):
-                            myopenfile[line]=open(outfile,'w')
-                            write_channel_comments(myopenfile[line],line,chaninfo,inputdata_filename,args.k)
+                        stem,istor=channel_stem(line)
+                        if((not args.P and stem+ext in outfilelist) or
+                           (args.P and stem+".dat" in outfilelist)):
+                            if(args.P):
+                                pyobs_collect[line]=[stem,istor,[]]
+                            else:
+                                myopenfile[line]=open(stem+ext,'w')
+                                write_channel_comments(myopenfile[line],line,chaninfo,inputdata_filename,args.k)
                             activemeas[line]=True
                         else:
                             activemeas[line]=False
                     if(activemeas[line]):
-                        filewrite=myopenfile[line]
+                        if(args.P):
+                            filewrite=line
+                        else:
+                            filewrite=myopenfile[line]
                         writedata=True
                     else:
                         writedata= False
@@ -555,8 +762,18 @@ if __name__ == '__main__':
                         data=' '.join([ ldata[i] for i in opcutstring ])+"\n"
                     else:
                         data=(line.split("[Measure ML][0] t=",1)[1]).translate(trantab)
-                    pending.setdefault(filewrite,[]).append(data)
-        if(pending and not closinglog):
+                    if(args.P):
+                        ldata=(line.split("[Measure ML][0] t=",1)[1]).translate(trantab).split()
+                        # row format: t followed by nop re/im pairs
+                        if(len(ldata)<3 or (len(ldata)-1)%2!=0):
+                            sys.stderr.write("Malformed data row: "+line)
+                            sys.exit(1)
+                        t=int(ldata[0])
+                        vals=[complex(float(ldata[i]),float(ldata[i+1])) for i in range(1,len(ldata),2)]
+                        pending_pyobs.setdefault(filewrite,[]).append((t,vals))
+                    else:
+                        pending.setdefault(filewrite,[]).append(data)
+        if((pending or pending_pyobs) and not closinglog):
             # opening-marker logs: the last block ends at EOF (its id is the
             # last marker's). Closing-marker logs end every block with its
             # marker; an unterminated trailing block has no id and is dropped.
@@ -564,9 +781,18 @@ if __name__ == '__main__':
                 for row in pending[fw]:
                     fw.write(str(curmeas)+" "+row)
                 del pending[fw]
+            for hk in list(pending_pyobs):
+                rows=pending_pyobs.pop(hk)
+                pyobs_collect[hk][2].append((curmeas,rows))
         for string in myopenfile:
             myopenfile[string].close()
         print("Found",countmeas,"independent measures")
+        if(args.P):
+            if(args.P=="pyobs"):
+                write_pyobs_channels(pyobs_collect,chaninfo,inputdata_filename)
+            else:
+                write_pyerrors_channels(pyobs_collect,chaninfo,inputdata_filename)
+            sys.exit(0)
     if(args.y):
         print("Performing the 1pt statistical analyis")
 

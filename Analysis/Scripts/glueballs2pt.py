@@ -1,0 +1,683 @@
+#!/usr/bin/env python3
+"""glueballs2pt.py - construct 2pt glueball correlators from 1pt observables.
+
+Reference implementation: the pyobs-programmer pipeline acquired in
+acquisitions/2026-12-14-pyobs-2pt-scripts/ (create_observables.py,
+source_average.py, merge_gb_tor.py; see that directory's MANIFEST.md
+for the full reconstructed contract).  This tool reproduces that
+construction from the 1pt files produced by glueballsfilter.py -P
+{pyobs,pyerrors}, with these generalizations:
+
+  * input in either library format (.pyobs / .json.gz), auto-detected;
+    multiple input files of the same channel are measurement chunks /
+    replicas (config ids must be disjoint);
+  * gb + tor merge (--tor) into a joint 'gbtor' operator set;
+  * channel naming: outputs follow the reference convention
+    2pt_<tag>_<channel>_blocked{binsize}[_srcavr][<suffix>], tag in
+    {gb, tor, gbtor};
+  * the time-pair sets are derived from the measured time grid
+    carried in the 1pt files (the reference hardcodes the exclusion
+    of the unmeasured multilevel slices; here the grid itself rules);
+  * the vacuum-subtraction policy is explicit (--vev auto|none|all;
+    auto subtracts the per-time complex sample mean for
+    P=(0,0,0) A1plusOhP channels, matching the reference usage);
+  * output in pyobs and/or pyerrors format (the 2pt is real by
+    construction; pyerrors exports a single real array and carries
+    the metadata as a JSON payload in the file description).
+
+The source-average rule and all estimator conventions follow the
+reference exactly (see MANIFEST.md): blocking happens on the 1pt
+BEFORE the 2pt construction; the per-pair 2pt observables carry one
+delta per configuration; the source average is the reference
+weighted running average with the 1.5-sigma stopping rule
+(--average-mode cumsum) or a plain equal-weight mean (plain).
+
+Requires numpy and (for the respective backends) pyobs and/or
+pyerrors.  No HiRep installation is needed.
+"""
+
+import argparse
+import gzip
+import json
+import os
+import re
+
+import numpy as np
+
+# ---------------------------------------------------------------------------
+# loading
+
+
+class OneptChannel:
+    """A 1pt channel loaded from -P files, in a library-agnostic form.
+
+    replicas: list of (rname, icnfg ndarray, data ndarray
+    [ncfg, ntimes, nops] complex)
+    """
+
+    def __init__(self, stem, ename, tsl, replicas, description):
+        self.stem = stem
+        self.ename = ename
+        self.tsl = np.asarray(tsl)
+        self.replicas = replicas
+        self.description = description
+        self.nops = replicas[0][2].shape[2] if replicas else 0
+        self.ntimes = len(self.tsl)
+
+
+def parse_stem(fname):
+    """Channel fields from a 1pt file name: 1pt[_tag]_P=(..)_Irrep=..
+    _Charge=.._Irrep_ev=..  (accepts our 1pt_/1ptTor_ and the
+    reference 1pt_gb_/1pt_tor_/1pt_gbtor_ conventions).  Chunked
+    inputs may carry an explicit trailing chunk tag
+    (<stem>.chunkA.pyobs) or live in per-chunk directories with the
+    canonical file name (the reference convention)."""
+    base = os.path.basename(fname)
+    for ext in (".pyobs", ".json.gz"):
+        if base.endswith(ext):
+            base = base[: -len(ext)]
+            break
+    base = re.sub(r"\.(chunk|part)[A-Za-z0-9_]*$", "", base)
+    m = re.match(r"^1pt(?:Tor|_gb|_tor|_gbtor)?_(P=\(.+\)_Irrep=\S+_Charge=[+-]_Irrep_ev=\S+)$", base)
+    if m is None:
+        raise ValueError("cannot parse channel from file name: " + fname)
+    return m.group(1)
+
+
+def channel_is_vev(fields):
+    """The reference subtracts the mean for the 000 A1plusOhP channels."""
+    return "(0,0,0)" in fields and "A1plusOhP" in fields
+
+
+def load_onept(fname):
+    """Load one 1pt channel file (.pyobs or .json.gz)."""
+    if fname.endswith(".pyobs"):
+        return _load_pyobs(fname)
+    if fname.endswith(".json.gz"):
+        return _load_pyerrors(fname)
+    raise ValueError("unsupported file type: " + fname)
+
+
+def _load_pyobs(fname):
+    import pyobs
+
+    res = pyobs.IO.load(fname)
+    if not isinstance(res, dict) or "onept" not in res or "tsl" not in res:
+        raise ValueError(
+            fname + ": old -P format (bare observable); regenerate with the "
+            "updated glueballsfilter.py (the archive must carry onept/tsl/Nops)"
+        )
+    o = res["onept"]
+    tsl = np.asarray(res["tsl"])
+    nops = int(res["Nops"])
+    mean = np.asarray(o.mean)
+    if mean.shape != (len(tsl), nops):
+        raise ValueError(fname + ": inconsistent onept shape/tsl/Nops")
+    replicas = []
+    for key, d in o.delta.items():
+        ename, rname = key.split(":")
+        # pyobs deltas are deviations from the ensemble mean
+        ncfg = d.delta.shape[1]
+        raw = mean[None, :, :] + d.delta.T.reshape(ncfg, len(tsl), nops)
+        icnfg = np.asarray(d.idx)
+        replicas.append((rname, icnfg, raw))
+    if not replicas:
+        raise ValueError(fname + ": no replica data found")
+    return OneptChannel(parse_stem(fname), ename, tsl, replicas, o.description)
+
+
+def _load_pyerrors(fname):
+    import pyerrors.input.json as peinput
+
+    r = peinput.load_json(fname, verbose=False)
+    if len(r) != 2:
+        raise ValueError(fname + ": expected [re, im] arrays")
+    re_, im_ = r[0], r[1]
+    # metadata from the file-level description (META payload)
+    with gzip.open(fname, "rt") as f:
+        top = json.load(f)
+    desc = top.get("description", "")
+    meta = {}
+    mm = re.search(r"\| META (\{.*\})\s*$", desc)
+    if mm:
+        meta = json.loads(mm.group(1))
+    tsl = np.asarray(meta["tsl"])
+    nops = int(meta["Nops"])
+    ntimes = re_.shape[0]
+    if re_.shape != (ntimes, nops):
+        raise ValueError(fname + ": array shape inconsistent with META")
+    # rebuild per-config values: r_values + deltas per element
+    # (single ensemble, possibly multi-range idl from several chunks)
+    o0 = re_[0][0]
+    ename = list(o0.idl.keys())[0]
+    idl = list(o0.idl[ename])
+    icnfg = np.asarray(idl)
+    ncfg = len(icnfg)
+    raw = np.zeros((ncfg, ntimes, nops), dtype=complex)
+    for t in range(ntimes):
+        for op in range(nops):
+            orr = re_[t][op]
+            oim = im_[t][op]
+            raw[:, t, op] = orr.r_values[ename] + orr.deltas[ename] + 1j * (
+                oim.r_values[ename] + oim.deltas[ename]
+            )
+    return OneptChannel(parse_stem(fname), ename, tsl, [("r0", icnfg, raw)], desc)
+
+
+# ---------------------------------------------------------------------------
+# merge / hygiene / blocking
+
+
+def merge_gb_tor(gb, tor):
+    """Column-merge glueball and tor channels into 'gbtor' (reference:
+    merge_gb_tor.py).  Requires identical time grids; configurations
+    must match exactly per replica pair (paired in file order)."""
+    if not np.array_equal(gb.tsl, tor.tsl):
+        raise ValueError("gb/tor time grids differ; cannot merge")
+    if len(gb.replicas) != len(tor.replicas):
+        raise ValueError(
+            "gb has %d replicas, tor %d; cannot pair them (pass the tor "
+            "chunks in the same order)" % (len(gb.replicas), len(tor.replicas))
+        )
+    replicas = []
+    for (rn, ic, dgb), (rn2, ic2, dtor) in zip(gb.replicas, tor.replicas):
+        if not np.array_equal(ic, ic2):
+            missing_tor = sorted(set(ic.tolist()) - set(ic2.tolist()))
+            missing_gb = sorted(set(ic2.tolist()) - set(ic.tolist()))
+            raise ValueError(
+                "gb/tor configuration sets differ for replicas %s/%s "
+                "(the reference merge requires identical grids); "
+                "measured by gb only: %s; measured by tor only: %s"
+                % (rn, rn2, missing_gb, missing_tor)
+            )
+        replicas.append((rn, ic, np.concatenate([dgb, dtor], axis=2)))
+    stem = gb.stem
+    out = OneptChannel(stem, gb.ename, gb.tsl, replicas, gb.description + " | merged with tor")
+    out.nops = gb.nops + tor.nops
+    return out
+
+
+def config_hygiene(channel, exclude, multiplicity, keep_all):
+    """Reference hygiene: drop configurations that are not multiples of
+    1000 (loudly, unless keep_all), apply the exclude list, divide ids
+    by the multiplicity, detect doublers."""
+    out = []
+    seen = {}
+    for rname, icnfg, dat in channel.replicas:
+        if keep_all:
+            mask = np.ones(len(icnfg), dtype=bool)
+        else:
+            bad = np.mod(icnfg, 1000) != 0
+            if bad.any():
+                print(
+                    "WARNING: replica %s: dropping non-standard configuration ids %s"
+                    % (rname, icnfg[bad])
+                )
+            mask = ~bad
+        if exclude:
+            mask = mask & ~np.isin(icnfg, np.asarray(exclude, dtype=icnfg.dtype))
+        ic = icnfg[mask] // multiplicity
+        u, c = np.unique(ic, return_counts=True)
+        if (c > 1).any():
+            raise ValueError(
+                "replica %s: configurations measured more than once: %s "
+                "(the reference calls this 'analysis is doomed to fail')"
+                % (rname, u[c > 1])
+            )
+        key = tuple(ic)
+        if key in seen:
+            raise ValueError(
+                "configuration ids repeat across input files (%s and %s); "
+                "refusing to pool duplicate measurements" % (seen[key], rname)
+            )
+        seen[key] = rname
+        out.append((rname, ic, dat[mask]))
+    channel.replicas = out
+    return channel
+
+
+def block_onept(channel, binsize):
+    """Block the 1pt BEFORE the 2pt construction (reference order).
+    Full bins only; leftover configurations are dropped (loudly)."""
+    if binsize <= 1:
+        return channel
+    out = []
+    for rname, icnfg, dat in channel.replicas:
+        n = len(icnfg) // binsize * binsize
+        if n != len(icnfg):
+            print(
+                "WARNING: replica %s: dropping %d leftover configurations "
+                "(binsize %d does not divide %d)" % (rname, len(icnfg) - n, binsize, len(icnfg))
+            )
+        d = dat[:n].reshape(n // binsize, binsize, dat.shape[1], dat.shape[2]).mean(axis=1)
+        ic = icnfg[:n].reshape(n // binsize, binsize)[:, 0]
+        out.append((rname, ic, d))
+    channel.replicas = out
+    return channel
+
+
+# ---------------------------------------------------------------------------
+# pair construction (reference: source_average.py, generalized to the grid)
+
+
+def build_pairs(tsl, Lt, taumin, taumax, mode, dtau_max):
+    """For each separation tau: pairs (t0, t1) = (c+i, c-(tau-i)) with
+    i in [floor(tau/2), tau-1] (mode 'srcavr') or only the middle
+    pair(s) (mode 'middle'), restricted to times present in tsl and to
+    the dtau_max cutoff.  Returns list of (tau, [(i, t0, t1), ...])."""
+    c = Lt // 2 - 1
+    grid = set(int(t) for t in tsl)
+    pairs = []
+    for tau in range(taumin, taumax):
+        if mode == "middle":
+            if tau % 2 == 0:
+                ilist = [tau // 2]
+            else:
+                ilist = [tau // 2, tau // 2 + 1]
+        else:
+            ilist = list(range(tau // 2, tau))
+        h = []
+        for i in ilist:
+            if i >= dtau_max or (tau - i) >= dtau_max:
+                continue
+            t0, t1 = c + i, c - (tau - i)
+            if t0 in grid and t1 in grid:
+                h.append((i, t0, t1))
+        if h:
+            pairs.append((tau, h))
+    return pairs
+
+
+# ---------------------------------------------------------------------------
+# the 2pt kernel (reference: the four einsums of source_average.py; with
+# the re/im parts summed this is the real, pair- and index-symmetrized
+# kernel  0.5*(Re[O_a(t0) conj(O_b(t1))] + Re[O_a(t1) conj(O_b(t0))]) )
+
+
+def twopt_per_config(dat, id0, id1, ops):
+    """dat: [ncfg, ntimes, nops] complex (already VEV-subtracted).
+    id0/id1: time indices per pair.  ops: selected operator indices.
+    Returns [ncfg, npairs, len(ops), len(ops)] real."""
+    X0 = dat[:, id0, :][:, :, ops]  # operators at t0, per pair
+    X1 = dat[:, id1, :][:, :, ops]  # operators at t1, per pair
+    t1 = np.einsum("ika,ikb->ikab", X0, np.conj(X1))
+    t2 = np.einsum("ika,ikb->ikab", X1, np.conj(X0))
+    t3 = np.einsum("ikb,ika->ikba", X0, np.conj(X1))
+    t4 = np.einsum("ikb,ika->ikba", X1, np.conj(X0))
+    return np.real(0.25 * (t1 + t2 + t3 + t4))
+
+
+# ---------------------------------------------------------------------------
+# backends
+
+
+def build_pyobs(channel, pairlist, vev, average_mode):
+    """Reference construction with pyobs: per tau one observable with one
+    create per replica (rname), then the source average."""
+    import pyobs
+
+    ename = channel.ename
+    tsl = channel.tsl
+    ops = channel.selected_ops
+    # VEV subtraction: per-time, per-op mean over ALL configurations
+    if vev:
+        alldat = np.concatenate([dat for _, _, dat in channel.replicas], axis=0)
+        mean = alldat.mean(axis=0)
+        data = [dat - mean[None, :, :] for _, _, dat in channel.replicas]
+    else:
+        data = [dat for _, _, dat in channel.replicas]
+    corr = []
+    for tau, h in pairlist:
+        id0 = np.array([np.where(tsl == t0)[0][0] for _, t0, _ in h])
+        id1 = np.array([np.where(tsl == t1)[0][0] for _, _, t1 in h])
+        o = pyobs.observable(description="2pt tau=%d" % tau)
+        for (rname, ic, _), dsub in zip(channel.replicas, data):
+            d2 = twopt_per_config(dsub, id0, id1, ops)
+            o.create(
+                ename,
+                [d2.flatten()],
+                icnfg=[list(ic)],
+                rname=rname,
+                shape=(len(h), len(ops), len(ops)),
+            )
+        corr.append(_average_pyobs(o, average_mode))
+    Ct = pyobs.remove_tensor(pyobs.stack(corr))
+    return Ct
+
+
+def _average_pyobs(Ct, average_mode):
+    """Reference source average (weighted running average with the
+    1.5-sigma stopping rule) or plain equal-weight mean."""
+    import pyobs
+
+    (n, m0, m1) = Ct.shape
+    assert m0 == m1
+    if n == 1:
+        return pyobs.remove_tensor(Ct)
+    if average_mode == "plain":
+        return pyobs.remove_tensor(pyobs.mean(Ct, axis=0))
+    [c, dc] = Ct.error()
+    aver = pyobs.cumsum(Ct / dc ** 2, axis=0) / np.cumsum(1 / dc ** 2, axis=0)
+    [a, da] = aver.error()
+    mask = np.fabs(a - c) - 1.5 * dc > 0
+    if len(np.unique(mask)) == 1:
+        return pyobs.remove_tensor(aver[-1, :, :])
+    out = []
+    for ia in range(m0):
+        row = []
+        for ib in range(m0):
+            idx = np.where(np.cumsum(mask[:, ia, ib]) == 1)[0]
+            if len(idx) == 1:
+                row += [aver[idx, ia, ib]]
+            else:
+                row += [aver[-1, ia, ib]]
+        out += [pyobs.remove_tensor(pyobs.stack(row))]
+    return pyobs.remove_tensor(pyobs.stack(out))
+
+
+def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
+    """Same construction with pyerrors.  Configurations of all replicas
+    are pooled into one sample list per observable (disjoint config
+    ids), mirroring the pyobs multi-replica ensemble mean."""
+    import pyerrors
+
+    ename = channel.ename
+    tsl = channel.tsl
+    ops = channel.selected_ops
+    reps = channel.replicas
+    if vev:
+        alldat = np.concatenate([dat for _, _, dat in reps], axis=0)
+        mean = alldat.mean(axis=0)
+        data = [(rn, ic, dat - mean[None, :, :]) for rn, ic, dat in reps]
+    else:
+        data = reps
+    if average_mode == "cumsum":
+        print(
+            "WARNING: the cumsum source average is error-based (per-pair gamma "
+            "errors and the 1.5-sigma stopping rule); its outcome depends on the "
+            "library's error estimator. The pyobs backend is the bit-exact "
+            "replication of the reference; the pyerrors backend reproduces the "
+            "same rule but can stop at different pairs (measured: with few "
+            "configurations the results differ substantially between backends, "
+            "while the plain mode is exact across backends)."
+        )
+    total = sum(len(h) for _, h in pairlist)
+    if total * len(ops) ** 2 > 500000:
+        print(
+            "WARNING: pyerrors backend will build %d observables; this may "
+            "be slow (consider --ops subsetting or the pyobs backend)" % (total * len(ops) ** 2)
+        )
+    corr = []
+    for tau, h in pairlist:
+        id0 = np.array([np.where(tsl == t0)[0][0] for _, t0, _ in h])
+        id1 = np.array([np.where(tsl == t1)[0][0] for _, _, t1 in h])
+        npair = len(h)
+        icnfg = np.concatenate([ic for _, ic, _ in data], axis=0)
+        # per pair, per element: pooled samples
+        mat = np.empty((npair, len(ops), len(ops)), dtype=object)
+        for k in range(npair):
+            d2s = [
+                twopt_per_config(dsub, id0[k : k + 1], id1[k : k + 1], ops)[:, 0]
+                for _, _, dsub in data
+            ]
+            for a in range(len(ops)):
+                for b in range(len(ops)):
+                    samples = np.concatenate([d2[:, a, b] for d2 in d2s], axis=0)
+                    mat[k, a, b] = pyerrors.Obs([list(samples)], [ename], idl=[list(icnfg)])
+        corr.append(_average_pyerrors(mat, average_mode, stau))
+    Ct = np.empty((len(pairlist), len(ops), len(ops)), dtype=object)
+    for i, m in enumerate(corr):
+        Ct[i] = m
+    return Ct
+
+
+def _average_pyerrors(mat, average_mode, stau):
+    """Reference source average on a (npairs, n, n) object array of Obs."""
+    npair, n, _ = mat.shape
+    if npair == 1:
+        return mat[0]
+    for o in mat.flat:
+        o.gamma_method(S=stau)
+    if average_mode == "plain":
+        out = np.empty((n, n), dtype=object)
+        for a in range(n):
+            for b in range(n):
+                s = mat[0, a, b]
+                for k in range(1, npair):
+                    s = s + mat[k, a, b]
+                out[a, b] = s / float(npair)
+        return out
+    dc = np.empty((npair, n, n))
+    for k in range(npair):
+        for a in range(n):
+            for b in range(n):
+                dc[k, a, b] = mat[k, a, b].dvalue
+    out = np.empty((n, n), dtype=object)
+    for a in range(n):
+        for b in range(n):
+            w = 1.0 / dc[:, a, b] ** 2
+            run = []
+            s = None
+            sw = 0.0
+            for k in range(npair):
+                term = mat[k, a, b] * w[k]
+                s = term if s is None else s + term
+                sw += w[k]
+                run.append(s / sw)
+            c = np.array([mat[k, a, b].value for k in range(npair)])
+            av = np.array([o.value for o in run])
+            mask = np.fabs(av - c) - 1.5 * dc[:, a, b] > 0
+            if len(np.unique(mask)) == 1:
+                out[a, b] = run[-1]
+            else:
+                idx = np.where(np.cumsum(mask) == 1)[0]
+                out[a, b] = run[idx[0]] if len(idx) == 1 else run[-1]
+    return out
+
+
+# ---------------------------------------------------------------------------
+# output
+
+
+def output_name(channel_fields, tag, binsize, srcavr, suffix, fmt):
+    ext = ".pyobs" if fmt == "pyobs" else ".json.gz"
+    s = "2pt_%s_%s" % (tag, channel_fields)
+    if binsize > 1:
+        s += "_blocked%d" % binsize
+    if srcavr:
+        s += "_srcavr"
+    if suffix:
+        s += suffix
+    return s + ext
+
+
+def save_pyobs(fname, Ct, meta):
+    import pyobs
+
+    save = {
+        "Ct": Ct,
+        "tausl": np.asarray(meta["tausl"]),
+        "tausl_n": np.asarray(meta["tausl_n"]),
+        "Nops": meta["Nops"],
+        "selected_ops": np.asarray(meta["selected_ops"]),
+        "tsl": np.asarray(meta["tsl"]),
+    }
+    for k in ("Lt", "taumin", "taumax", "vev", "pairs", "average", "binsize", "ename", "tag"):
+        save[k] = meta[k]
+    pyobs.IO.save(fname, save)
+
+
+def save_pyerrors(fname, Ct, meta):
+    import pyerrors.input.json as peinput
+
+    desc = meta["description"] + " | META " + json.dumps(
+        {
+            "tausl": [int(x) for x in meta["tausl"]],
+            "tausl_n": [int(x) for x in meta["tausl_n"]],
+            "Nops": meta["Nops"],
+            "selected_ops": [int(x) for x in meta["selected_ops"]],
+            "tsl": [int(x) for x in meta["tsl"]],
+            "Lt": meta["Lt"],
+            "taumin": meta["taumin"],
+            "taumax": meta["taumax"],
+            "vev": meta["vev"],
+            "pairs": meta["pairs"],
+            "average": meta["average"],
+            "binsize": meta["binsize"],
+            "ename": meta["ename"],
+            "tag": meta["tag"],
+        }
+    )
+    peinput.dump_to_json([Ct], fname, description=desc)
+
+
+# ---------------------------------------------------------------------------
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("-i", "--input", nargs="+", required=True,
+                    help="1pt file(s) of one channel (.pyobs/.json.gz); multiple files are chunks/replicas")
+    ap.add_argument("--tor", nargs="+", default=None,
+                    help="tor 1pt file(s) of the same channel, merged into gbtor")
+    ap.add_argument("-o", "--output-dir", default=".")
+    ap.add_argument("--format", choices=["pyobs", "pyerrors", "both"], default="both")
+    ap.add_argument("--Lt", type=int, required=True,
+                    help="temporal lattice extent (the reference pairs around Lt/2-1)")
+    ap.add_argument("--taumin", type=int, default=2)
+    ap.add_argument("--taumax", type=int, default=46)
+    ap.add_argument("--binsize", type=int, default=1, help="block the 1pt before the 2pt construction")
+    ap.add_argument("--ops", default=None,
+                    help="csv of selected operator indices (default: all)")
+    ap.add_argument("--vev", choices=["auto", "none", "all"], default="auto",
+                    help="vacuum subtraction: per-time complex sample mean")
+    ap.add_argument("--pairs", choices=["srcavr", "middle"], default="srcavr")
+    ap.add_argument("--dtau-max", type=int, default=60)
+    ap.add_argument("--average-mode", choices=["cumsum", "plain"], default="cumsum",
+                    help="source average: reference weighted-cumsum rule or plain mean")
+    ap.add_argument("--ename", default=None, help="override the ensemble name")
+    ap.add_argument("--tag", choices=["gb", "tor", "gbtor", "auto"], default="auto")
+    ap.add_argument("--suffix", default="", help="extra tag appended to the output name")
+    ap.add_argument("--pool", action="store_true",
+                    help="pool all input files into a single replica (chunks of ONE "
+                         "measurement run; the reference merges such chunks before "
+                         "creating one replica per run). Without it, each input file "
+                         "is a separate replica (independent runs).")
+    ap.add_argument("--config-multiplicity", type=int, default=1)
+    ap.add_argument("--exclude", default=None, help="csv of configuration ids to exclude")
+    ap.add_argument("--keep-all", action="store_true",
+                    help="keep configurations whose ids are not multiples of 1000")
+    args = ap.parse_args()
+
+    chan = load_onept(args.input[0])
+    fields = parse_stem(args.input[0])
+    for f in args.input[1:]:
+        c2 = load_onept(f)
+        if parse_stem(f) != fields:
+            raise ValueError("input files mix channels: %s vs %s" % (args.input[0], f))
+        if not np.array_equal(c2.tsl, chan.tsl):
+            raise ValueError("input files have different time grids")
+        if c2.ename != chan.ename:
+            raise ValueError("input files have different ensemble names")
+        for rn, ic, dat in c2.replicas:
+            chan.replicas.append((rn + "_b", ic, dat))
+    torchan = None
+    if args.tor:
+        torchan = load_onept(args.tor[0])
+        for f in args.tor[1:]:
+            c2 = load_onept(f)
+            for rn, ic, dat in c2.replicas:
+                torchan.replicas.append((rn + "_b", ic, dat))
+    if args.ename:
+        chan.ename = args.ename
+
+    def pool_replicas(channel):
+        """Merge all loaded chunks into a single replica, ordered by
+        configuration id (the reference's merge_single_run semantics for
+        chunks of one measurement run)."""
+        ic = np.concatenate([r[1] for r in channel.replicas])
+        dat = np.concatenate([r[2] for r in channel.replicas], axis=0)
+        order = np.argsort(ic)
+        channel.replicas = [("pooled", ic[order], dat[order])]
+        return channel
+
+    if args.pool:
+        chan = pool_replicas(chan)
+        if torchan is not None:
+            torchan = pool_replicas(torchan)
+
+    exclude = [int(x) for x in args.exclude.split(",")] if args.exclude else []
+    chan = config_hygiene(chan, exclude, args.config_multiplicity, args.keep_all)
+    if torchan is not None:
+        torchan = config_hygiene(torchan, exclude, args.config_multiplicity, args.keep_all)
+        chan = merge_gb_tor(chan, torchan)
+        tag = "gbtor"
+    else:
+        tag = args.tag
+
+    chan = block_onept(chan, args.binsize)
+    if chan.nops == 0 or not chan.replicas:
+        raise ValueError("no configurations left after hygiene")
+
+    if args.ops:
+        ops = [int(x) for x in args.ops.split(",")]
+        for o in ops:
+            if o < 0 or o >= chan.nops:
+                raise ValueError("operator index %d out of range (0..%d)" % (o, chan.nops - 1))
+    else:
+        ops = list(range(chan.nops))
+    chan.selected_ops = ops
+
+    if tag == "auto":
+        base = os.path.basename(args.input[0])
+        if "1ptTor_" in base or "_tor_" in base:
+            tag = "tor"
+        else:
+            tag = "gb"
+
+    vev = args.vev == "all" or (args.vev == "auto" and channel_is_vev(fields))
+
+    pairlist = build_pairs(chan.tsl, args.Lt, args.taumin, args.taumax, args.pairs, args.dtau_max)
+    if not pairlist:
+        raise ValueError("no usable time pairs for the given grid and ranges")
+
+    srcavr = args.pairs == "srcavr"
+    meta = {
+        "tausl": [tau for tau, _ in pairlist],
+        "tausl_n": [len(h) for _, h in pairlist],
+        "Nops": chan.nops,
+        "selected_ops": ops,
+        "tsl": list(int(t) for t in chan.tsl),
+        "Lt": args.Lt,
+        "taumin": args.taumin,
+        "taumax": args.taumax,
+        "vev": vev,
+        "pairs": args.pairs,
+        "average": args.average_mode,
+        "binsize": args.binsize,
+        "ename": chan.ename,
+        "tag": tag,
+        "description": chan.description,
+    }
+
+    os.makedirs(args.output_dir, exist_ok=True)
+    fmts = [args.format] if args.format != "both" else ["pyobs", "pyerrors"]
+    for fmt in fmts:
+        out = os.path.join(args.output_dir, output_name(fields, tag, args.binsize, srcavr, args.suffix, fmt))
+        if fmt == "pyobs":
+            Ct = build_pyobs(chan, pairlist, vev, args.average_mode)
+            if os.path.exists(out):
+                os.remove(out)
+            save_pyobs(out, Ct, meta)
+        else:
+            Ct = build_pyerrors(chan, pairlist, vev, args.average_mode)
+            save_pyerrors(out, Ct, meta)
+        print("Wrote", out)
+    print(
+        "channel %s | tag %s | ops %d/%d | vev %s | pairs %s | %d taus | %s"
+        % (fields, tag, len(ops), chan.nops, vev, args.pairs, len(pairlist), args.average_mode)
+    )
+
+
+if __name__ == "__main__":
+    main()

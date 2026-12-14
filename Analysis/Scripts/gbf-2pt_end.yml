@@ -1,0 +1,30 @@
+# Reproducible environment for the 1pt/2pt pipeline tools
+# (glueballs2pt.py and the -P backends of glueballsfilter.py).
+#
+# Verified in this programme against: pyobs 1.5.3 at upstream commit
+# 39de15d4ef10fa0e6c33bf034a1e7676615f7784 (a master snapshot between
+# the v1.5.3 and v1.5.4 tags; the v1.5.3 TAG IS NOT the verified
+# code), pyerrors 2.17.0, h5py 3.16.0, python 3.12.
+#
+# WARNING: the PyPI package named "pyobs" is an UNRELATED
+# obs-websocket client.  The lattice pyobs must come from the pinned
+# git source below.  Local fallback: the preserved source tarball
+# pyobs-master.tar.gz (sha256 9067e4c3e0fe4a6ccf23b098e40aa21494a3c6a67eac5c18f0e144a9a9a26c50) in the firstmate
+# gevp-pyobs-setup data directory.
+#
+# python is pinned to 3.12 because h5py has no wheels for newer
+# interpreters on some platforms (verified failure on 3.15).
+#
+# Note: glueballsfilter.py imports pylab at module level in ALL
+# modes, so matplotlib is required even for -P runs (pulled in below
+# via pyerrors' dependencies).
+name: gbf-2pt
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pip
+  - pip:
+    - numpy
+    - pyerrors==2.17.0
+    - git+https://github.com/mbruno46/pyobs@39de15d4ef10fa0e6c33bf034a1e7676615f7784
