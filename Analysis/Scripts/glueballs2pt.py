@@ -390,7 +390,13 @@ def twopt_per_config(dat, id0, id1, ops):
 
 def build_pyobs(channel, pairlist, vev, average_mode):
     """Reference construction with pyobs: per tau one observable with one
-    create per replica (rname), then the source average."""
+    create per replica (rname), then the source average.
+
+    The final (ntau, nops, nops) observable is assembled directly from
+    per-config samples (one create per replica) instead of
+    pyobs.stack(corr): stack materializes dense full gradients of size
+    (ntau*nops^2) x (nops^2) per input, which is quadratic and exceeds
+    any container limit at 66 operators."""
     import pyobs
 
     ename = channel.ename
@@ -403,7 +409,9 @@ def build_pyobs(channel, pairlist, vev, average_mode):
         data = [dat - mean[None, :, :] for _, _, dat in channel.replicas]
     else:
         data = [dat for _, _, dat in channel.replicas]
-    corr = []
+    reps = [(rname, ic) for rname, ic, _ in channel.replicas]
+    acc = [[] for _ in reps]  # per replica: list of (nelem, ncfg) per tau
+    vals = []                  # per tau: selected running-average means
     import time
     t_start = time.time()
     for itau, (tau, h) in enumerate(pairlist):
@@ -419,41 +427,80 @@ def build_pyobs(channel, pairlist, vev, average_mode):
                 rname=rname,
                 shape=(len(h), len(ops), len(ops)),
             )
-        corr.append(_average_pyobs(o, average_mode))
+        v, samples = _average_pyobs(o, average_mode)
+        vals.append(v)
+        for k, s in enumerate(samples):
+            acc[k].append(s)
         print("  tau %2d/%d (%2d pairs) done, elapsed %6.1fs"
               % (itau + 1, len(pairlist), len(h), time.time() - t_start), flush=True)
-    Ct = pyobs.remove_tensor(pyobs.stack(corr))
-    return Ct
+    nt = len(pairlist)
+    out = pyobs.observable(description="2pt source-averaged")
+    for k, (rname, ic) in enumerate(reps):
+        S = np.stack(acc[k], axis=0)  # (ntau, nelem, ncfg)
+        out.create(
+            ename,
+            [np.transpose(S, (2, 0, 1)).flatten()],
+            icnfg=[list(ic)],
+            rname=rname,
+            shape=(nt, len(ops), len(ops)),
+        )
+    # sanity: the reconstructed means must match the selected values
+    mm = np.asarray(out.mean).reshape(nt, len(ops), len(ops))
+    assert np.max(np.abs(mm - np.stack(vals, axis=0))) < 1e-12, \
+        "sample reconstruction inconsistent with selected averages"
+    return out
 
 
 def _average_pyobs(Ct, average_mode):
     """Reference source average (weighted running average with the
-    1.5-sigma stopping rule) or plain equal-weight mean."""
-    import pyobs
+    1.5-sigma stopping rule) or plain equal-weight mean.
 
+    Evaluated without pyobs.cumsum/derived observables: pyobs.cumsum
+    materializes a dense full gradient of (npairs*nops^2)^2 elements
+    (9.7 GB at 8 pairs x 66 operators, 73 GB at 22 pairs). Here the rule
+    inputs (running-average values, pair errors) are computed with the
+    identical numpy expressions, so the stopping decisions are
+    bit-identical to the reference formula; the selected running
+    average's per-config samples are reconstructed directly, so the
+    output means/deltas agree with the reference-derived observables
+    to roundoff (~1e-15 relative).
+
+    Returns (values, samples): values (m0, m1) selected means;
+    samples list of (nelem, ncfg) arrays, one per replica of Ct."""
     (n, m0, m1) = Ct.shape
     assert m0 == m1
-    if n == 1:
-        return pyobs.remove_tensor(Ct)
-    if average_mode == "plain":
-        return pyobs.remove_tensor(pyobs.mean(Ct, axis=0))
-    [c, dc] = Ct.error()
-    aver = pyobs.cumsum(Ct / dc ** 2, axis=0) / np.cumsum(1 / dc ** 2, axis=0)
-    [a, da] = aver.error()
-    mask = np.fabs(a - c) - 1.5 * dc > 0
-    if len(np.unique(mask)) == 1:
-        return pyobs.remove_tensor(aver[-1, :, :])
-    out = []
-    for ia in range(m0):
-        row = []
-        for ib in range(m0):
-            idx = np.where(np.cumsum(mask[:, ia, ib]) == 1)[0]
-            if len(idx) == 1:
-                row += [aver[idx, ia, ib]]
-            else:
-                row += [aver[-1, ia, ib]]
-        out += [pyobs.remove_tensor(pyobs.stack(row))]
-    return pyobs.remove_tensor(pyobs.stack(out))
+    c = np.asarray(Ct.mean)
+    nelem = m0 * m1
+    if n == 1 or average_mode == "plain":
+        w = np.ones_like(c)
+    else:
+        [_, dc] = Ct.error()
+        w = 1.0 / dc ** 2
+    W = np.cumsum(w, axis=0)
+    a = np.cumsum(c * w, axis=0) / W  # running weighted average
+    if n == 1 or average_mode == "plain":
+        stop = np.full((m0, m1), n - 1, dtype=int)
+    else:
+        mask = np.fabs(a - c) - 1.5 * dc > 0
+        if len(np.unique(mask)) == 1:
+            # reference fast path: uniform mask -> last pair for all
+            stop = np.full((m0, m1), n - 1, dtype=int)
+        else:
+            # reference semantics: np.where(np.cumsum(mask)==1) has length 1
+            # only if the first True is immediately followed by another True
+            # (or is the last pair); otherwise the last pair is used.
+            one = np.cumsum(mask, axis=0) == 1
+            stop = np.where(one.sum(axis=0) == 1, one.argmax(axis=0), n - 1)
+    vals = np.take_along_axis(a, stop[None, :, :], axis=0)[0]
+    samples = []
+    stop_flat = stop.reshape(nelem)
+    elem = np.arange(nelem)
+    for dd in Ct.delta.values():
+        D = np.asarray(dd.delta).reshape(n, nelem, -1)
+        raw = c.reshape(n, nelem, 1) + D  # per-config pair values
+        cum = np.cumsum(raw * w.reshape(n, nelem, 1), axis=0) / W.reshape(n, nelem, 1)
+        samples.append(cum[stop_flat, elem])
+    return vals, samples
 
 
 def build_pyerrors(channel, pairlist, vev, average_mode, stau=1.5):
