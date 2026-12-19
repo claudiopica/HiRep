@@ -92,6 +92,72 @@ def channel_is_vev(fields):
     return "(0,0,0)" in fields and "A1plusOhP" in fields
 
 
+_TABLE_RE = re.compile(r"\|(\d+)=([^|]*)")
+_IDS_RE = re.compile(r"(?:Op id|Tor id)=((?:\s+\d+)+)")
+_BLOCK_RE = re.compile(r"Blocking iteration on the observables=(\d+)")
+
+
+def parse_operator_meta(descriptions, required=True):
+    """Operator identification from 1pt archive descriptions.
+
+    glueballsfilter -P archives carry the measurement-log
+    identification block in the onept description: the construction
+    table ``|85=xy-x-y|86=...|`` (a construction may be the empty
+    string), the base id list (``Op id= 85 86 ... (repeated nblocking
+    times)`` / ``Tor id= 0 1 2 3``) and the blocking iteration count
+    (``Blocking iteration on the observables=3``).  All non-empty
+    descriptions must agree.  Returns {'table': {id: construction},
+    'base_ids': [..], 'blocking': int} or None when no identification
+    is present (and ``required`` is False)."""
+    metas = set()
+    for desc in descriptions:
+        if not desc:
+            continue
+        table = dict((int(i), s) for i, s in _TABLE_RE.findall(desc))
+        m = _IDS_RE.search(desc)
+        if m is None or not table:
+            continue
+        ids = tuple(int(x) for x in m.group(1).split())
+        b = _BLOCK_RE.search(desc)
+        blocking = int(b.group(1)) if b else 1
+        metas.add((tuple(sorted(table.items())), ids, blocking))
+    if not metas:
+        if required:
+            raise ValueError("no operator identification found in the 1pt descriptions")
+        return None
+    if len(metas) > 1:
+        raise ValueError("inconsistent operator identification across 1pt files")
+    items, ids, blocking = next(iter(metas))
+    return {"table": dict(items), "base_ids": list(ids), "blocking": blocking}
+
+
+def operator_meta_lists(opmeta, tor=False):
+    """Per-index (labels, ids, blocking levels) from a parsed operator
+    meta.  Index order is blockwise: index i maps to base id
+    ``base_ids[i % nbase]`` at blocking level ``i // nbase + 1``
+    (established empirically from the per-operator signal profile).
+
+    Labels: glueballs ``<construction>B<level>``; tor ``T`` for the
+    empty construction, ``T-<construction>`` otherwise (the tor
+    operators are not blocked)."""
+    table, ids, blocking = opmeta["table"], opmeta["base_ids"], opmeta["blocking"]
+    labels, opids, levels = [], [], []
+    for i in range(len(ids) * blocking):
+        base = ids[i % len(ids)]
+        c = table[base]
+        lvl = i // len(ids) + 1
+        if tor:
+            lab = "T" + c if c else "T"
+            if blocking > 1:
+                lab += "B%d" % lvl
+        else:
+            lab = "%sB%d" % (c if c else "op%d" % base, lvl)
+        labels.append(lab)
+        opids.append(base)
+        levels.append(lvl)
+    return labels, opids, levels
+
+
 def _context_quiet():
     """Silence C-level stdout (the BDIO/Bison library prints its own
     progress lines; pyobs has no switch for them).  C stdio buffers
@@ -434,7 +500,7 @@ def build_pyobs(channel, pairlist, vev, average_mode):
         print("  tau %2d/%d (%2d pairs) done, elapsed %6.1fs"
               % (itau + 1, len(pairlist), len(h), time.time() - t_start), flush=True)
     nt = len(pairlist)
-    out = pyobs.observable(description="2pt source-averaged")
+    out = pyobs.observable(description="2pt source-averaged (%s)" % channel.stem)
     for k, (rname, ic) in enumerate(reps):
         S = np.stack(acc[k], axis=0)  # (ntau, nelem, ncfg)
         out.create(
@@ -653,6 +719,10 @@ def save_pyobs(fname, Ct, meta):
     }
     for k in ("Lt", "taumin", "taumax", "vev", "pairs", "average", "binsize", "ename", "tag"):
         save[k] = meta[k]
+    for k in ("operator_labels", "operator_ids", "blocking_levels",
+              "operator_table", "blocking_iterations"):
+        if k in meta:
+            save[k] = meta[k]
     with _context_quiet():
         pyobs.IO.save(fname, save)
 
@@ -773,6 +843,29 @@ def main():
         raise ValueError("no usable time pairs for the given grid and ranges")
 
     srcavr = args.pairs == "srcavr"
+    # operator identification: labels per operator index (full length,
+    # indexed by selected_ops).  Parsed from the 1pt descriptions;
+    # channels whose inputs carry no identification (e.g. synthetic
+    # test data) omit the keys with a warning.
+    op_labels = None
+    opmeta_gb = parse_operator_meta([chan.description], required=False)
+    if opmeta_gb is not None:
+        is_tor_chan = "Tor id=" in (chan.description or "")
+        op_labels, op_ids_l, op_levels = operator_meta_lists(opmeta_gb, tor=is_tor_chan)
+        op_table = dict((str(k), v) for k, v in opmeta_gb["table"].items())
+        if torchan is not None and not is_tor_chan:
+            opmeta_tor = parse_operator_meta([torchan.description])
+            tl, ti, tv = operator_meta_lists(opmeta_tor, tor=True)
+            op_labels += tl
+            op_ids_l += ti
+            op_levels += tv
+            op_table.update((str(k), v) for k, v in opmeta_tor["table"].items())
+        if len(op_labels) != chan.nops:
+            raise ValueError("operator identification gives %d labels but the "
+                                 "channel has %d operators" % (len(op_labels), chan.nops))
+    else:
+        print("WARNING: no operator identification in the 1pt descriptions; "
+              "operator_labels omitted", flush=True)
     meta = {
         "tausl": [tau for tau, _ in pairlist],
         "tausl_n": [len(h) for _, h in pairlist],
@@ -790,6 +883,12 @@ def main():
         "tag": tag,
         "description": chan.description,
     }
+    if op_labels is not None:
+        meta["operator_labels"] = op_labels
+        meta["operator_ids"] = op_ids_l
+        meta["blocking_levels"] = op_levels
+        meta["operator_table"] = op_table
+        meta["blocking_iterations"] = opmeta_gb["blocking"]
 
     os.makedirs(args.output_dir, exist_ok=True)
     fmts = [args.format] if args.format != "both" else ["pyobs", "pyerrors"]
